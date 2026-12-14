@@ -1,0 +1,8 @@
+[
+  { "id": "documentos", "nombre": "Documentos e Identificación", "orden": 1, "activa": true },
+  { "id": "electronica", "nombre": "Electrónica", "orden": 2, "activa": true },
+  { "id": "llaves", "nombre": "Llaves y Controles", "orden": 3, "activa": true },
+  { "id": "billeteras_bolsos", "nombre": "Billeteras, Mochilas y Bolsos", "orden": 4, "activa": true },
+  { "id": "ropa_accesorios", "nombre": "Ropa y Accesorios", "orden": 5, "activa": true },
+  { "id": "otros", "nombre": "Otros Objetos", "orden": 6, "activa": true }
+]

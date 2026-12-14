@@ -1,0 +1,35 @@
+[
+  {
+    "id": "pub-101",
+    "titulo": "Carné estudiantil SENA y tarjeta de transporte",
+    "descripcion": "Encontrado cerca de la entrada principal en horas de la mañana. Está en buen estado dentro de un portacarné transparente.",
+    "tipo": "encontrado",
+    "categoriaId": "documentos",
+    "ubicacion": "Portería principal · Bloque A",
+    "imagenUrl": null,
+    "estado": "activa",
+    "fechaCreacion": "2026-12-14T09:15:00-05:00"
+  },
+  {
+    "id": "pub-102",
+    "titulo": "Audífonos inalámbricos negros en estuche",
+    "descripcion": "Se extraviaron ayer en la tarde en la sala de sistemas 2. El estuche tiene una pequeña calcomanía azul.",
+    "tipo": "perdido",
+    "categoriaId": "electronica",
+    "ubicacion": "Sala de sistemas 2",
+    "imagenUrl": null,
+    "estado": "activa",
+    "fechaCreacion": "2026-12-14T10:30:00-05:00"
+  },
+  {
+    "id": "pub-103",
+    "titulo": "Llavero metálico con 3 llaves y cinta verde",
+    "descripcion": "Hallado sobre una mesa de la cafetería central. Incluye llave de candado pequeño.",
+    "tipo": "encontrado",
+    "categoriaId": "llaves",
+    "ubicacion": "Cafetería central",
+    "imagenUrl": null,
+    "estado": "activa",
+    "fechaCreacion": "2026-12-14T11:45:00-05:00"
+  }
+]
