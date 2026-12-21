@@ -114,13 +114,18 @@ class ApiController
         }
 
         if ($method === 'POST' && $action === 'gestionar_reclamacion') {
+            $user = Auth::user();
+            if ($user === null) {
+                $this->json(['ok' => false, 'error' => 'Debes iniciar sesión para revisar reclamaciones.'], 401);
+            }
             $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
             $recId = trim((string)($input['reclamacionId'] ?? ''));
             $estado = trim((string)($input['estado'] ?? ''));
-            if (!in_array($estado, ['en_revision', 'aprobada', 'rechazada'], true)) {
+            $observacion = substr(trim((string)($input['observacion'] ?? '')), 0, 500);
+            if ($recId === '' || !in_array($estado, ['en_revision', 'aprobada', 'rechazada'], true)) {
                 $this->json(['ok' => false, 'error' => 'Estado no válido.'], 400);
             }
-            ReclamacionModel::actualizarEstado($recId, $estado);
+            ReclamacionModel::actualizarEstado($recId, $estado, $user['id'], $observacion);
             $this->json(['ok' => true]);
         }
 

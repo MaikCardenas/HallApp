@@ -90,7 +90,8 @@ class UsuarioModel
             return [];
         }
         $stmt = $pdo->prepare(
-            'SELECT r.id, r.estado, r.mensaje, r.fecha_creacion AS "fechaCreacion",
+            'SELECT r.id, r.estado, r.mensaje, r.observacion_revision AS "observacionRevision",
+                    r.fecha_creacion AS "fechaCreacion", r.fecha_revision AS "fechaRevision",
                     p.id AS "publicacionId", p.titulo AS "publicacionTitulo"
              FROM reclamaciones r
              JOIN publicaciones p ON p.id = r.publicacion_id

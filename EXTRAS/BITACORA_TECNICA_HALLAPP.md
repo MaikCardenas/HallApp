@@ -81,3 +81,11 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
 | **RNF-02 / 03** | Seguridad y privacidad | Contraseñas con `password_hash`, credenciales en `.gitignore` | Cumple |
 | **RNF-08** | Validación de imágenes | Solo `JPG`, `PNG`, `WEBP` hasta `5 MB` en PHP y SQL | Cumple |
 | **RNF-09** | Resiliencia de IA | Fallback automático local si falla la API externa | Cumple |
+
+---
+
+## 5. Avances Sprint 3 (Camino a v2.0)
+* **Paso 1 — Reclamaciones completas y trazabilidad (`21/12/2026`):**
+  * Autocompletado de nombre y contacto en `?page=detalle` cuando el usuario tiene sesión iniciada.
+  * Protección de `?action=gestionar_reclamacion` exigiendo sesión iniciada (`HTTP 401` si no hay sesión).
+  * Registro de `revisado_por_id` y `observacion_revision` en PostgreSQL (`ReclamacionModel.php`), visible tanto en el panel `?page=reclamaciones` como en `?page=perfil`.
