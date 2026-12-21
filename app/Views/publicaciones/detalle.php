@@ -4,6 +4,8 @@
 $pageTitle = ($publicacion ? $publicacion['titulo'] : 'Objeto no encontrado') . ' · HallApp';
 $currentPage = 'inicio';
 require __DIR__ . '/../layouts/header.php';
+$prefillNombre = $authUser['nombre'] ?? '';
+$prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
 ?>
 
   <main class="container page-wrap">
@@ -62,11 +64,11 @@ require __DIR__ . '/../layouts/header.php';
               <input type="hidden" id="rec-pub-id" value="<?= htmlspecialchars($publicacion['id']) ?>" />
               <div class="form-group">
                 <label for="rec-nombre">Tu nombre completo</label>
-                <input id="rec-nombre" required minlength="2" maxlength="100" placeholder="Ej: María Fernanda Gómez" />
+                <input id="rec-nombre" required minlength="2" maxlength="100" value="<?= htmlspecialchars($prefillNombre) ?>" placeholder="Ej: María Fernanda Gómez" />
               </div>
               <div class="form-group">
                 <label for="rec-contacto">Correo o teléfono de contacto</label>
-                <input id="rec-contacto" required minlength="5" maxlength="120" placeholder="Ej: maria@correo.com o 3001234567" />
+                <input id="rec-contacto" required minlength="5" maxlength="120" value="<?= htmlspecialchars($prefillContacto) ?>" placeholder="Ej: maria@correo.com o 3001234567" />
               </div>
               <div class="form-group">
                 <label for="rec-mensaje">Detalles que confirmen pertenencia</label>

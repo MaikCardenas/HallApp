@@ -14,9 +14,12 @@ class ReclamacionModel
             $stmt = $pdo->query(
                 'SELECT r.id, r.publicacion_id AS "publicacionId", p.titulo AS "publicacionTitulo",
                         r.solicitante_nombre AS "solicitanteNombre", r.solicitante_contacto AS "solicitanteContacto",
-                        r.mensaje, r.estado, r.fecha_creacion AS "fechaCreacion"
+                        r.mensaje, r.estado, r.observacion_revision AS "observacionRevision",
+                        r.fecha_creacion AS "fechaCreacion", r.fecha_revision AS "fechaRevision",
+                        COALESCE(rev.nombre_completo, \'Sin asignar\') AS "revisorNombre"
                  FROM reclamaciones r
                  JOIN publicaciones p ON p.id = r.publicacion_id
+                 LEFT JOIN usuarios rev ON rev.id = r.revisado_por_id
                  ORDER BY r.fecha_creacion DESC'
             );
             return $stmt->fetchAll();
@@ -70,17 +73,25 @@ class ReclamacionModel
         return $nueva;
     }
 
-    public static function actualizarEstado(string $recId, string $estado): ?string
+    public static function actualizarEstado(string $recId, string $estado, ?string $revisorId = null, ?string $observacion = null): ?string
     {
         $pdo = Database::pdo();
         if ($pdo !== null) {
             $stmt = $pdo->prepare(
                 'UPDATE reclamaciones
-                 SET estado = :estado, fecha_revision = NOW()
+                 SET estado = :estado,
+                     revisado_por_id = :revisor_id,
+                     observacion_revision = :obs,
+                     fecha_revision = NOW()
                  WHERE id = :id
                  RETURNING publicacion_id'
             );
-            $stmt->execute([':estado' => $estado, ':id' => $recId]);
+            $stmt->execute([
+                ':estado' => $estado,
+                ':revisor_id' => $revisorId,
+                ':obs' => ($observacion !== null && $observacion !== '') ? $observacion : null,
+                ':id' => $recId,
+            ]);
             $row = $stmt->fetch();
             // El trigger fn_marcar_publicacion_reclamada actualiza publicaciones automáticamente
             return $row ? (string)$row['publicacion_id'] : null;
@@ -91,6 +102,7 @@ class ReclamacionModel
         foreach ($reclamaciones as &$r) {
             if (($r['id'] ?? '') === $recId) {
                 $r['estado'] = $estado;
+                $r['observacionRevision'] = $observacion;
                 $pubId = $r['publicacionId'] ?? null;
                 break;
             }

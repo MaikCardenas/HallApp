@@ -62,6 +62,11 @@ require __DIR__ . '/../layouts/header.php';
                 <strong><?= htmlspecialchars($r['publicacionTitulo']) ?></strong>
                 <div class="meta">Estado: <?= htmlspecialchars($r['estado']) ?></div>
                 <p style="margin:6px 0 0;font-size:0.86rem;"><?= htmlspecialchars($r['mensaje']) ?></p>
+                <?php if (!empty($r['observacionRevision'])): ?>
+                  <div class="alert alert-ok" style="margin:8px 0 0;">
+                    <strong>Respuesta de revisión:</strong> <?= htmlspecialchars($r['observacionRevision']) ?>
+                  </div>
+                <?php endif; ?>
               </div>
             <?php endforeach; ?>
           </div>

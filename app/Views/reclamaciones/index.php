@@ -15,6 +15,12 @@ require __DIR__ . '/../layouts/header.php';
       <a class="btn" href="?page=inicio">← Volver al catálogo</a>
     </div>
 
+    <?php if (empty($authUser)): ?>
+      <div class="alert alert-err">
+        Para aprobar, rechazar o cambiar el estado de una reclamación debes <a href="?page=login" style="color:inherit;font-weight:700;">iniciar sesión</a>.
+      </div>
+    <?php endif; ?>
+
     <div class="chips-row" style="margin-bottom:18px;">
       <button type="button" class="chip active" onclick="filtrarReclamaciones(this, '')">Todas</button>
       <button type="button" class="chip" onclick="filtrarReclamaciones(this, 'pendiente')">Pendientes</button>
@@ -54,12 +60,17 @@ require __DIR__ . '/../layouts/header.php';
             <div>
               <strong>${r.publicacionTitulo}</strong>
               <div class="meta">Solicitante: ${r.solicitanteNombre} · Contacto: ${r.solicitanteContacto}</div>
+              ${r.revisorNombre ? `<div class="meta">Revisor: ${r.revisorNombre}</div>` : ''}
             </div>
             <span class="pill pill-${r.estado === 'aprobada' ? 'encontrado' : (r.estado === 'rechazada' ? 'perdido' : 'reclamada')}">
               ${r.estado}
             </span>
           </div>
           <p style="margin:10px 0;line-height:1.5;">${r.mensaje}</p>
+          ${r.observacionRevision ? `<div class="alert alert-ok" style="margin:8px 0;"><strong>Observación de revisión:</strong> ${r.observacionRevision}</div>` : ''}
+          <div class="form-group" style="margin-top:10px;">
+            <input type="text" id="obs-${r.id}" maxlength="500" placeholder="Observación opcional (ej: Verificado con cédula en portería)" value="${r.observacionRevision ? r.observacionRevision.replace(/"/g, '&quot;') : ''}" />
+          </div>
           <div class="nav-actions">
             <a class="btn" href="?page=detalle&id=${encodeURIComponent(r.publicacionId)}">Ver objeto</a>
             <button class="btn" onclick="gestionar('${r.id}', 'en_revision')">Marcar en revisión</button>
@@ -71,10 +82,12 @@ require __DIR__ . '/../layouts/header.php';
     }
 
     async function gestionar(id, estado) {
+      const obsInput = document.getElementById('obs-' + id);
+      const observacion = obsInput ? obsInput.value : '';
       const res = await fetch('?action=gestionar_reclamacion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reclamacionId: id, estado })
+        body: JSON.stringify({ reclamacionId: id, estado, observacion })
       });
       const data = await res.json();
       if (!data.ok) {
