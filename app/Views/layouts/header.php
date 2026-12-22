@@ -3,6 +3,7 @@
 /** @var string $currentPage */
 $currentPage = $currentPage ?? 'inicio';
 $authUser = \App\Config\Auth::user();
+$notifPendientes = $authUser ? \App\Models\UsuarioModel::contarPendientesRecibidas($authUser['id']) : 0;
 ?>
 <!doctype html>
 <html lang="es">
@@ -31,17 +32,31 @@ $authUser = \App\Config\Auth::user();
 
       <nav class="nav-links">
         <a href="?page=inicio#catalogo" class="<?= $currentPage === 'inicio' ? 'active' : '' ?>">Explorar</a>
-        <a href="?page=reclamaciones" class="<?= $currentPage === 'reclamaciones' ? 'active' : '' ?>">Reclamaciones</a>
+        <?php if ($authUser): ?>
+          <a href="?page=perfil#bandeja" class="<?= $currentPage === 'perfil' ? 'active' : '' ?>">
+            Bandeja<?= $notifPendientes > 0 ? " ({$notifPendientes})" : '' ?>
+          </a>
+        <?php endif; ?>
         <a href="?page=como-funciona" class="<?= $currentPage === 'como-funciona' ? 'active' : '' ?>">Cómo funciona</a>
       </nav>
 
       <div class="nav-actions">
         <?php if ($authUser): ?>
-          <a class="btn" href="?page=perfil">👤 <?= htmlspecialchars(explode(' ', $authUser['nombre'])[0]) ?></a>
-          <a class="btn btn-primary" href="?page=publicar">+ Reportar objeto</a>
+          <?php $inicialNav = strtoupper(substr(trim((string)$authUser['nombre']), 0, 1)); ?>
+          <a class="btn btn-user-pill" href="?page=perfil" title="Ir a mi perfil y bandeja">
+            <span class="nav-avatar"><?= htmlspecialchars($inicialNav) ?></span>
+            <span><?= htmlspecialchars(explode(' ', $authUser['nombre'])[0]) ?></span>
+            <?php if ($notifPendientes > 0): ?>
+              <span class="notif-badge"><?= $notifPendientes ?></span>
+            <?php endif; ?>
+          </a>
+          <a class="btn btn-primary btn-cta-glow" href="?page=publicar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>Reportar objeto</span>
+          </a>
         <?php else: ?>
           <a class="btn" href="?page=login">Iniciar sesión</a>
-          <a class="btn btn-primary" href="?page=registro">Registrarse</a>
+          <a class="btn btn-primary btn-cta-glow" href="?page=registro">Registrarse</a>
         <?php endif; ?>
       </div>
     </div>

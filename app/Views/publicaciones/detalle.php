@@ -36,6 +36,18 @@ $prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
 
           <h2 style="margin:0 0 12px;"><?= htmlspecialchars($publicacion['titulo']) ?></h2>
 
+          <?php
+            $pubNombre = (string)($publicacion['publicadorNombre'] ?? 'Usuario HallApp');
+            $pubInicial = strtoupper(substr(trim($pubNombre), 0, 1));
+          ?>
+          <div class="publisher-row">
+            <span class="nav-avatar"><?= htmlspecialchars($pubInicial) ?></span>
+            <div>
+              <span class="meta" style="display:block;font-size:0.75rem;">Publicado por</span>
+              <strong style="font-size:0.92rem;"><?= htmlspecialchars($pubNombre) ?></strong>
+            </div>
+          </div>
+
           <?php if (!empty($publicacion['imagenUrl'])): ?>
             <img class="detail-img" src="<?= htmlspecialchars($publicacion['imagenUrl']) ?>" alt="<?= htmlspecialchars($publicacion['titulo']) ?>" />
           <?php else: ?>
@@ -45,20 +57,40 @@ $prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
           <p style="line-height:1.65;margin:14px 0;"><?= nl2br(htmlspecialchars($publicacion['descripcion'])) ?></p>
 
           <div class="detail-meta-box">
+            <?php if (!empty($publicacion['ciudad'])): ?>
+              <div><strong>Ciudad:</strong> <?= htmlspecialchars($publicacion['ciudad']) ?></div>
+            <?php endif; ?>
+            <?php if (!empty($publicacion['barrio'])): ?>
+              <div><strong>Barrio / Sector:</strong> <?= htmlspecialchars($publicacion['barrio']) ?></div>
+            <?php endif; ?>
             <?php if (!empty($publicacion['ubicacion'])): ?>
-              <div><strong>Ubicación:</strong> <?= htmlspecialchars($publicacion['ubicacion']) ?></div>
+              <div><strong>Lugar específico:</strong> <?= htmlspecialchars($publicacion['ubicacion']) ?></div>
             <?php endif; ?>
             <div><strong>Fecha de reporte:</strong> <?= htmlspecialchars(substr((string)($publicacion['fechaCreacion'] ?? ''), 0, 10)) ?></div>
           </div>
         </article>
 
         <aside class="panel">
-          <h3 style="margin:0 0 6px;">Presentar reclamación</h3>
-          <p class="meta" style="margin:0 0 16px;">Si este objeto es tuyo o tienes información para entregarlo, registra tu solicitud.</p>
-
-          <?php if (($publicacion['estado'] ?? '') === 'reclamada'): ?>
+          <?php
+            $esDuenio = $authUser && !empty($publicacion['usuarioId']) && $authUser['id'] === $publicacion['usuarioId'];
+          ?>
+          <?php if (!$authUser): ?>
+            <h3 style="margin:0 0 8px;">¿Es tuyo o lo encontraste?</h3>
+            <p class="meta" style="margin:0 0 16px;">Para escribirle al publicador o presentar una reclamación, primero debes iniciar sesión con tu cuenta.</p>
+            <div class="nav-actions" style="flex-direction:column;align-items:stretch;">
+              <a class="btn btn-primary" href="?page=login&msg=auth" style="justify-content:center;">Iniciar sesión</a>
+              <a class="btn" href="?page=registro" style="justify-content:center;">Crear cuenta</a>
+            </div>
+          <?php elseif ($esDuenio): ?>
+            <h3 style="margin:0 0 8px;">Tu publicación</h3>
+            <p class="meta" style="margin:0 0 16px;">Esta publicación fue registrada desde tu cuenta. Cuando alguien encuentre o reclame este objeto, su mensaje aparecerá en tu bandeja privada.</p>
+            <a class="btn btn-primary" href="?page=perfil#bandeja" style="width:100%;justify-content:center;">Ir a mi Bandeja</a>
+          <?php elseif (($publicacion['estado'] ?? '') === 'reclamada'): ?>
+            <h3 style="margin:0 0 8px;">Objeto reclamado</h3>
             <div class="alert alert-ok">Este objeto ya fue marcado como reclamado y entregado.</div>
           <?php else: ?>
+            <h3 style="margin:0 0 6px;">Presentar reclamación</h3>
+            <p class="meta" style="margin:0 0 16px;">Si este objeto es tuyo o tienes información para entregarlo, registra tu solicitud.</p>
             <div id="rec-alert"></div>
             <form onsubmit="enviarReclamacion(event)">
               <input type="hidden" id="rec-pub-id" value="<?= htmlspecialchars($publicacion['id']) ?>" />
@@ -83,6 +115,15 @@ $prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
   </main>
 
   <script>
+    const recPubId = document.getElementById('rec-pub-id')?.value || '';
+    const recMsgEl = document.getElementById('rec-mensaje');
+    const REC_DRAFT_KEY = 'hallapp_borrador_rec_' + recPubId;
+    if (recMsgEl && recPubId) {
+      const savedMsg = localStorage.getItem(REC_DRAFT_KEY);
+      if (savedMsg) recMsgEl.value = savedMsg;
+      recMsgEl.addEventListener('input', () => localStorage.setItem(REC_DRAFT_KEY, recMsgEl.value));
+    }
+
     async function enviarReclamacion(e) {
       e.preventDefault();
       const payload = {
@@ -101,6 +142,7 @@ $prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
         document.getElementById('rec-alert').innerHTML = `<div class="alert alert-err">${data.error}</div>`;
         return;
       }
+      localStorage.removeItem(REC_DRAFT_KEY);
       e.target.reset();
       document.getElementById('rec-alert').innerHTML = '<div class="alert alert-ok">Reclamación enviada. Quedó en estado pendiente de revisión.</div>';
       await notifyOk('¡Reclamación enviada!', 'El responsable de revisión evaluará tu solicitud.');

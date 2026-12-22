@@ -7,7 +7,7 @@
       <div class="footer-links">
         <a href="?page=inicio">Inicio</a>
         <a href="?page=publicar">Publicar</a>
-        <a href="?page=reclamaciones">Reclamaciones</a>
+        <a href="?page=perfil#bandeja">Mi Bandeja</a>
         <a href="?page=como-funciona">Roles y flujo</a>
       </div>
     </div>
