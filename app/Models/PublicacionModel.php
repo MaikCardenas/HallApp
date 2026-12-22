@@ -11,10 +11,11 @@ class PublicacionModel
     {
         $pdo = Database::pdo();
         if ($pdo !== null) {
-            $sql = 'SELECT p.id, p.titulo, p.descripcion, p.tipo, p.categoria_id AS "categoriaId", p.ubicacion, p.estado, p.fecha_creacion AS "fechaCreacion", i.ruta_o_url AS "imagenUrl"
+            $sql = 'SELECT p.id, p.titulo, p.descripcion, p.tipo, p.categoria_id AS "categoriaId", p.ciudad, p.barrio, p.ubicacion, p.estado, p.fecha_creacion AS "fechaCreacion", i.ruta_o_url AS "imagenUrl", COALESCE(u.nombre_completo, \'Usuario HallApp\') AS "publicadorNombre"
                     FROM publicaciones p
                     LEFT JOIN imagenes_publicacion i ON i.publicacion_id = p.id AND i.es_principal = TRUE
-                    WHERE 1=1';
+                    LEFT JOIN usuarios u ON u.id = p.usuario_id
+                    WHERE p.estado = \'activa\'';
             $params = [];
 
             if ($categoriaId !== '') {
@@ -26,7 +27,7 @@ class PublicacionModel
                 $params[':tipo'] = $tipo;
             }
             if ($texto !== '') {
-                $sql .= ' AND (p.titulo ILIKE :q OR p.descripcion ILIKE :q OR COALESCE(p.ubicacion, \'\') ILIKE :q)';
+                $sql .= ' AND (p.titulo ILIKE :q OR p.descripcion ILIKE :q OR COALESCE(p.ciudad, \'\') ILIKE :q OR COALESCE(p.barrio, \'\') ILIKE :q OR COALESCE(p.ubicacion, \'\') ILIKE :q)';
                 $params[':q'] = '%' . $texto . '%';
             }
 
@@ -38,6 +39,9 @@ class PublicacionModel
 
         $publicaciones = Database::read('publicaciones.json');
         return array_values(array_filter($publicaciones, function (array $p) use ($texto, $categoriaId, $tipo): bool {
+            if (($p['estado'] ?? 'activa') !== 'activa') {
+                return false;
+            }
             if ($categoriaId !== '' && ($p['categoriaId'] ?? '') !== $categoriaId) {
                 return false;
             }
@@ -63,9 +67,9 @@ class PublicacionModel
         $pdo = Database::pdo();
         if ($pdo !== null) {
             $stmt = $pdo->prepare(
-                'INSERT INTO publicaciones (usuario_id, categoria_id, titulo, descripcion, tipo, ubicacion)
-                 VALUES (:uid, :cat, :titulo, :desc, :tipo, :ubicacion)
-                 RETURNING id, titulo, descripcion, tipo, categoria_id AS "categoriaId", ubicacion, estado, fecha_creacion AS "fechaCreacion"'
+                'INSERT INTO publicaciones (usuario_id, categoria_id, titulo, descripcion, tipo, ciudad, barrio, ubicacion)
+                 VALUES (:uid, :cat, :titulo, :desc, :tipo, :ciudad, :barrio, :ubicacion)
+                 RETURNING id, titulo, descripcion, tipo, categoria_id AS "categoriaId", ciudad, barrio, ubicacion, estado, fecha_creacion AS "fechaCreacion"'
             );
             $stmt->execute([
                 ':uid' => $data['usuarioId'] ?? null,
@@ -73,6 +77,8 @@ class PublicacionModel
                 ':titulo' => $data['titulo'],
                 ':desc' => $data['descripcion'],
                 ':tipo' => $data['tipo'],
+                ':ciudad' => ($data['ciudad'] ?? '') !== '' ? $data['ciudad'] : null,
+                ':barrio' => ($data['barrio'] ?? '') !== '' ? $data['barrio'] : null,
                 ':ubicacion' => $data['ubicacion'] !== '' ? $data['ubicacion'] : null,
             ]);
             $nueva = $stmt->fetch();
@@ -119,9 +125,10 @@ class PublicacionModel
         $pdo = Database::pdo();
         if ($pdo !== null) {
             $stmt = $pdo->prepare(
-                'SELECT p.id, p.titulo, p.descripcion, p.tipo, p.categoria_id AS "categoriaId", p.ubicacion, p.estado, p.fecha_creacion AS "fechaCreacion", i.ruta_o_url AS "imagenUrl"
+                'SELECT p.id, p.usuario_id AS "usuarioId", p.titulo, p.descripcion, p.tipo, p.categoria_id AS "categoriaId", p.ciudad, p.barrio, p.ubicacion, p.estado, p.fecha_creacion AS "fechaCreacion", i.ruta_o_url AS "imagenUrl", COALESCE(u.nombre_completo, \'Usuario HallApp\') AS "publicadorNombre"
                  FROM publicaciones p
                  LEFT JOIN imagenes_publicacion i ON i.publicacion_id = p.id AND i.es_principal = TRUE
+                 LEFT JOIN usuarios u ON u.id = p.usuario_id
                  WHERE p.id = :id
                  LIMIT 1'
             );

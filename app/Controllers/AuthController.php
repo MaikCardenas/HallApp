@@ -77,8 +77,33 @@ class AuthController
     public function perfil(): void
     {
         $usuario = Auth::requireLogin();
+        $perfilMsg = null;
+        $perfilErr = null;
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $nombre = trim((string)($_POST['nombre'] ?? ''));
+            $telefono = trim((string)($_POST['telefono'] ?? ''));
+            if (strlen($nombre) < 3 || strlen($nombre) > 120) {
+                $perfilErr = 'El nombre debe tener entre 3 y 120 caracteres.';
+            } else {
+                try {
+                    $updated = UsuarioModel::actualizarPerfil($usuario['id'], $nombre, $telefono);
+                    if ($updated) {
+                        Auth::login($updated);
+                        $usuario = Auth::user();
+                        $perfilMsg = 'Datos de tu perfil actualizados correctamente.';
+                    } else {
+                        $perfilErr = 'No se pudo actualizar el perfil.';
+                    }
+                } catch (\Throwable $e) {
+                    $perfilErr = $e->getMessage();
+                }
+            }
+        }
+
         $misPublicaciones = UsuarioModel::misPublicaciones($usuario['id']);
         $misReclamaciones = UsuarioModel::misReclamaciones($usuario['id']);
+        $reclamacionesRecibidas = UsuarioModel::reclamacionesRecibidas($usuario['id']);
         require __DIR__ . '/../Views/auth/perfil.php';
     }
 

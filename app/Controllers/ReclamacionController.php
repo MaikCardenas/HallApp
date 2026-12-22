@@ -3,13 +3,14 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Models\ReclamacionModel;
+use App\Config\Auth;
 
 class ReclamacionController
 {
     public function index(): void
     {
-        $reclamaciones = ReclamacionModel::listarConTitulo();
-        require __DIR__ . '/../Views/reclamaciones/index.php';
+        Auth::requireLogin();
+        header('Location: ?page=perfil#bandeja');
+        exit;
     }
 }

@@ -26,9 +26,13 @@ class ApiController
         }
 
         if ($method === 'GET' && $action === 'reclamaciones') {
+            $user = Auth::user();
+            if ($user === null) {
+                $this->json(['ok' => false, 'error' => 'Inicia sesión para ver tus mensajes.'], 401);
+            }
             $this->json([
                 'ok' => true,
-                'reclamaciones' => ReclamacionModel::listarConTitulo(),
+                'reclamaciones' => ReclamacionModel::listarParaUsuario($user['id'], $user['rol_codigo'] ?? ''),
             ]);
         }
 
@@ -37,19 +41,21 @@ class ApiController
             $titulo = trim((string)($input['titulo'] ?? ''));
             $ubicacion = trim((string)($input['ubicacion'] ?? ''));
             $tipo = ($input['tipo'] ?? 'perdido') === 'encontrado' ? 'encontrado' : 'perdido';
+            $imagenBase64 = (string)($input['imagenBase64'] ?? '');
+            $imagenMime = (string)($input['imagenMime'] ?? '');
 
-            if (strlen($titulo) < 3) {
-                $this->json(['ok' => false, 'error' => 'Escribe al menos 3 caracteres en el título.'], 400);
+            if (strlen($titulo) < 3 && $imagenBase64 === '') {
+                $this->json(['ok' => false, 'error' => 'Escribe al menos 3 caracteres en el título o adjunta una imagen.'], 400);
             }
 
             $categorias = CategoriaModel::listarActivas();
             $validIds = array_column($categorias, 'id');
             $fallbackCat = CategoriaModel::inferirDesdeTexto($titulo . ' ' . $ubicacion);
-            $fallbackDesc = "Objeto {$tipo}: {$titulo}." .
+            $fallbackDesc = "Objeto {$tipo}: " . ($titulo !== '' ? $titulo : 'reportado con imagen') . '.' .
                 ($ubicacion !== '' ? " Ubicación reportada: {$ubicacion}." : '') .
                 ' Se solicita contactar mediante reclamación en HallApp para verificar detalles de pertenencia.';
 
-            $resultado = $this->consultarGemini($titulo, $ubicacion, $tipo, $categorias);
+            $resultado = $this->consultarGemini($titulo, $ubicacion, $tipo, $categorias, $imagenBase64, $imagenMime);
             $origen = $resultado ? 'ia' : 'fallback';
             $categoriaId = ($resultado && in_array($resultado['categoriaIdSugerida'], $validIds, true))
                 ? $resultado['categoriaIdSugerida']
@@ -58,10 +64,17 @@ class ApiController
                 ? trim($resultado['descripcionSugerida'])
                 : $fallbackDesc;
 
-            $this->registrarSugerenciaIA($titulo, $ubicacion, $desc, $categoriaId, $origen);
+            $sugerenciaId = $this->registrarSugerenciaIA(
+                $titulo !== '' ? $titulo : 'Imagen adjunta',
+                $ubicacion,
+                $desc,
+                $categoriaId,
+                $origen
+            );
 
             $this->json([
                 'ok' => true,
+                'sugerenciaId' => $sugerenciaId,
                 'categoriaIdSugerida' => $categoriaId,
                 'descripcionSugerida' => $desc,
                 'origen' => $origen,
@@ -69,6 +82,9 @@ class ApiController
         }
 
         if ($method === 'POST' && $action === 'crear_publicacion') {
+            if (empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+                $this->json(['ok' => false, 'error' => 'La imagen supera el límite máximo permitido por el servidor (2 MB). Elige una imagen más liviana.'], 413);
+            }
             $user = Auth::user();
             if ($user === null) {
                 $this->json(['ok' => false, 'error' => 'Debes iniciar sesión para reportar un objeto.'], 401);
@@ -77,6 +93,8 @@ class ApiController
             $descripcion = trim((string)($_POST['descripcion'] ?? ''));
             $tipo = ($_POST['tipo'] ?? 'perdido') === 'encontrado' ? 'encontrado' : 'perdido';
             $categoriaId = trim((string)($_POST['categoriaId'] ?? 'otros'));
+            $ciudad = trim((string)($_POST['ciudad'] ?? ''));
+            $barrio = trim((string)($_POST['barrio'] ?? ''));
             $ubicacion = trim((string)($_POST['ubicacion'] ?? ''));
 
             if (strlen($titulo) < 3 || strlen($titulo) > 120) {
@@ -89,15 +107,25 @@ class ApiController
             $imgInfo = $this->procesarImagen();
             $usuarioId = $user['id'];
             $nueva = PublicacionModel::crear(
-                compact('titulo', 'descripcion', 'tipo', 'categoriaId', 'ubicacion', 'usuarioId'),
+                compact('titulo', 'descripcion', 'tipo', 'categoriaId', 'ciudad', 'barrio', 'ubicacion', 'usuarioId'),
                 $imgInfo['url'],
                 $imgInfo['mime'],
                 $imgInfo['bytes']
             );
+
+            $sugerenciaId = trim((string)($_POST['sugerenciaId'] ?? ''));
+            if ($sugerenciaId !== '' && !empty($nueva['id'])) {
+                $this->vincularSugerenciaIA($sugerenciaId, (string)$nueva['id']);
+            }
+
             $this->json(['ok' => true, 'publicacion' => $nueva], 201);
         }
 
         if ($method === 'POST' && $action === 'crear_reclamacion') {
+            $user = Auth::user();
+            if ($user === null) {
+                $this->json(['ok' => false, 'error' => 'Debes iniciar sesión para presentar una reclamación o escribir al publicador.'], 401);
+            }
             $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
             $publicacionId = trim((string)($input['publicacionId'] ?? ''));
             $nombre = trim((string)($input['solicitanteNombre'] ?? ''));
@@ -108,8 +136,14 @@ class ApiController
                 $this->json(['ok' => false, 'error' => 'Completa todos los campos de la reclamación correctamente.'], 400);
             }
 
-            $user = Auth::user();
-            $nueva = ReclamacionModel::crear($publicacionId, $nombre, $contacto, $mensaje, $user['id'] ?? null);
+            $pub = PublicacionModel::obtenerPorId($publicacionId);
+            if (!$pub) {
+                $this->json(['ok' => false, 'error' => 'La publicación no existe.'], 404);
+            }
+            if (!empty($pub['usuarioId']) && $pub['usuarioId'] === $user['id']) {
+                $this->json(['ok' => false, 'error' => 'No puedes presentar una reclamación sobre tu propia publicación.'], 400);
+            }
+            $nueva = ReclamacionModel::crear($publicacionId, $nombre, $contacto, $mensaje, $user['id']);
             $this->json(['ok' => true, 'reclamacion' => $nueva], 201);
         }
 
@@ -124,6 +158,9 @@ class ApiController
             $observacion = substr(trim((string)($input['observacion'] ?? '')), 0, 500);
             if ($recId === '' || !in_array($estado, ['en_revision', 'aprobada', 'rechazada'], true)) {
                 $this->json(['ok' => false, 'error' => 'Estado no válido.'], 400);
+            }
+            if (!ReclamacionModel::puedeGestionar($recId, $user['id'], $user['rol_codigo'] ?? '')) {
+                $this->json(['ok' => false, 'error' => 'Solo el dueño de la publicación puede gestionar este mensaje.'], 403);
             }
             ReclamacionModel::actualizarEstado($recId, $estado, $user['id'], $observacion);
             $this->json(['ok' => true]);
@@ -141,8 +178,8 @@ class ApiController
         if ($file['error'] !== UPLOAD_ERR_OK) {
             $this->json(['ok' => false, 'error' => 'Error al subir la imagen.'], 400);
         }
-        if ($file['size'] > 5 * 1024 * 1024) {
-            $this->json(['ok' => false, 'error' => 'La imagen no debe superar 5 MB.'], 400);
+        if ($file['size'] > 10 * 1024 * 1024) {
+            $this->json(['ok' => false, 'error' => 'La imagen no debe superar 10 MB.'], 400);
         }
         $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
         $mimeMap = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
@@ -163,8 +200,14 @@ class ApiController
         ];
     }
 
-    private function consultarGemini(string $titulo, string $ubicacion, string $tipo, array $categorias): ?array
-    {
+    private function consultarGemini(
+        string $titulo,
+        string $ubicacion,
+        string $tipo,
+        array $categorias,
+        string $imagenBase64 = '',
+        string $imagenMime = ''
+    ): ?array {
         Database::loadEnv();
         $apiKey = getenv('GEMINI_API_KEY') ?: ($_ENV['GEMINI_API_KEY'] ?? '');
         if ($apiKey === '') {
@@ -174,12 +217,22 @@ class ApiController
         $listaCats = implode(', ', array_map(fn(array $c): string => "{$c['id']}: {$c['nombre']}", $categorias));
         $prompt = "Eres un asistente para una plataforma de objetos perdidos (HallApp).\n"
             . "Genera una descripción clara, breve y útil en español (máximo 320 caracteres) para un objeto {$tipo}.\n"
-            . "Título: \"{$titulo}\". Ubicación: \"" . ($ubicacion !== '' ? $ubicacion : 'no especificada') . "\".\n"
+            . "Título: \"" . ($titulo !== '' ? $titulo : 'ver imagen adjunta') . "\". Ubicación: \"" . ($ubicacion !== '' ? $ubicacion : 'no especificada') . "\".\n"
             . "Elige exactamente un categoriaId de esta lista: [{$listaCats}].\n"
             . 'Responde SOLO JSON válido con las claves "descripcionSugerida" y "categoriaIdSugerida".';
 
+        $parts = [['text' => $prompt]];
+        if ($imagenBase64 !== '' && in_array($imagenMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            $parts[] = [
+                'inlineData' => [
+                    'mimeType' => $imagenMime,
+                    'data' => $imagenBase64,
+                ],
+            ];
+        }
+
         $body = json_encode([
-            'contents' => [['parts' => [['text' => $prompt]]]],
+            'contents' => [['parts' => $parts]],
             'generationConfig' => ['responseMimeType' => 'application/json'],
         ]);
 
@@ -211,16 +264,17 @@ class ApiController
         ];
     }
 
-    private function registrarSugerenciaIA(string $titulo, string $notas, string $desc, string $catId, string $origen): void
+    private function registrarSugerenciaIA(string $titulo, string $notas, string $desc, string $catId, string $origen): ?string
     {
         try {
             $pdo = Database::pdo();
             if ($pdo === null) {
-                return;
+                return null;
             }
             $stmt = $pdo->prepare(
                 'INSERT INTO sugerencias_ia (titulo_entrada, notas_entrada, descripcion_sugerida, categoria_sugerida_id, origen)
-                 VALUES (:titulo, :notas, :desc, :cat, :origen)'
+                 VALUES (:titulo, :notas, :desc, :cat, :origen)
+                 RETURNING id'
             );
             $stmt->execute([
                 ':titulo' => substr($titulo, 0, 120),
@@ -229,8 +283,31 @@ class ApiController
                 ':cat' => $catId,
                 ':origen' => $origen,
             ]);
+            $id = $stmt->fetchColumn();
+            return $id ? (string)$id : null;
         } catch (\Throwable) {
-            // No bloquear la UI si falla el registro de auditoría
+            return null;
+        }
+    }
+
+    private function vincularSugerenciaIA(string $sugerenciaId, string $publicacionId): void
+    {
+        try {
+            $pdo = Database::pdo();
+            if ($pdo === null) {
+                return;
+            }
+            $stmt = $pdo->prepare(
+                'UPDATE sugerencias_ia
+                 SET publicacion_id = :pub_id, aceptada_por_usuario = TRUE
+                 WHERE id = :id'
+            );
+            $stmt->execute([
+                ':pub_id' => $publicacionId,
+                ':id' => $sugerenciaId,
+            ]);
+        } catch (\Throwable) {
+            // No bloquear la publicación si falla la auditoría
         }
     }
 

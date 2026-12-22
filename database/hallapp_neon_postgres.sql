@@ -29,7 +29,9 @@ CREATE TABLE IF NOT EXISTS roles (
 CREATE TABLE IF NOT EXISTS usuarios (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     rol_id          INTEGER NOT NULL REFERENCES roles(id) ON UPDATE CASCADE,
-    nombre_completo VARCHAR(120) NOT NULL,
+    nombre_completo VARCHAR(120) NOT NULL
+        CONSTRAINT chk_usuarios_nombre_logico
+        CHECK (nombre_completo ~ '^[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+(\s[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+)+$'),
     correo          VARCHAR(150) NOT NULL UNIQUE,
     telefono        VARCHAR(30),
     password_hash   VARCHAR(255), -- Opcional si se habilita autenticación
@@ -62,6 +64,8 @@ CREATE TABLE IF NOT EXISTS publicaciones (
     titulo          VARCHAR(120) NOT NULL CHECK (char_length(trim(titulo)) >= 3),
     descripcion     VARCHAR(1500) NOT NULL CHECK (char_length(trim(descripcion)) >= 10),
     tipo            VARCHAR(20) NOT NULL CHECK (tipo IN ('perdido', 'encontrado')),
+    ciudad          VARCHAR(80),
+    barrio          VARCHAR(100),
     ubicacion       VARCHAR(200),
     estado          VARCHAR(20) NOT NULL DEFAULT 'activa' CHECK (estado IN ('activa', 'reclamada', 'cerrada')),
     fecha_creacion  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -78,7 +82,7 @@ CREATE TABLE IF NOT EXISTS imagenes_publicacion (
     archivo_nombre  VARCHAR(255) NOT NULL,
     ruta_o_url      VARCHAR(600) NOT NULL,
     tipo_mime       VARCHAR(50) NOT NULL CHECK (tipo_mime IN ('image/jpeg', 'image/png', 'image/webp')),
-    tamano_bytes    INTEGER NOT NULL CHECK (tamano_bytes > 0 AND tamano_bytes <= 5242880), -- Máx 5 MB
+    tamano_bytes    INTEGER NOT NULL CHECK (tamano_bytes > 0 AND tamano_bytes <= 10485760), -- Máx 10 MB
     es_principal    BOOLEAN NOT NULL DEFAULT TRUE,
     fecha_subida    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -124,6 +128,7 @@ CREATE TABLE IF NOT EXISTS sugerencias_ia (
 CREATE INDEX IF NOT EXISTS idx_publicaciones_categoria ON publicaciones(categoria_id);
 CREATE INDEX IF NOT EXISTS idx_publicaciones_tipo ON publicaciones(tipo);
 CREATE INDEX IF NOT EXISTS idx_publicaciones_estado ON publicaciones(estado);
+CREATE INDEX IF NOT EXISTS idx_publicaciones_ciudad ON publicaciones(ciudad);
 CREATE INDEX IF NOT EXISTS idx_publicaciones_fecha ON publicaciones(fecha_creacion DESC);
 CREATE INDEX IF NOT EXISTS idx_imagenes_publicacion ON imagenes_publicacion(publicacion_id);
 CREATE INDEX IF NOT EXISTS idx_reclamaciones_publicacion ON reclamaciones(publicacion_id);
@@ -169,6 +174,25 @@ CREATE TRIGGER trg_reclamacion_aprobada
     AFTER UPDATE OF estado ON reclamaciones
     FOR EACH ROW EXECUTE FUNCTION fn_marcar_publicacion_reclamada();
 
+-- Evita que el mismo dueño de una publicación presente una reclamación sobre ella
+CREATE OR REPLACE FUNCTION fn_evitar_autoreclamacion()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.solicitante_usuario_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM publicaciones
+        WHERE id = NEW.publicacion_id AND usuario_id = NEW.solicitante_usuario_id
+    ) THEN
+        RAISE EXCEPTION 'No puedes presentar una reclamación sobre tu propia publicación.';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_evitar_autoreclamacion ON reclamaciones;
+CREATE TRIGGER trg_evitar_autoreclamacion
+    BEFORE INSERT ON reclamaciones
+    FOR EACH ROW EXECUTE FUNCTION fn_evitar_autoreclamacion();
+
 -- ============================================================================
 -- 9. VISTAS PARA CONSULTA RÁPIDA EN PGADMIN
 -- ============================================================================
@@ -180,6 +204,8 @@ SELECT
     p.descripcion,
     p.tipo,
     p.estado,
+    p.ciudad,
+    p.barrio,
     p.ubicacion,
     c.id AS categoria_id,
     c.nombre AS categoria_nombre,

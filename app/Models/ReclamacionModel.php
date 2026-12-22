@@ -7,6 +7,51 @@ use App\Config\Database;
 
 class ReclamacionModel
 {
+    public static function listarParaUsuario(string $usuarioId, string $rolCodigo): array
+    {
+        $pdo = Database::pdo();
+        if ($pdo !== null) {
+            if ($rolCodigo === 'responsable_revision') {
+                return self::listarConTitulo();
+            }
+            $stmt = $pdo->prepare(
+                'SELECT r.id, r.publicacion_id AS "publicacionId", p.titulo AS "publicacionTitulo",
+                        r.solicitante_nombre AS "solicitanteNombre", r.solicitante_contacto AS "solicitanteContacto",
+                        r.mensaje, r.estado, r.observacion_revision AS "observacionRevision",
+                        r.fecha_creacion AS "fechaCreacion", r.fecha_revision AS "fechaRevision",
+                        COALESCE(rev.nombre_completo, \'Sin asignar\') AS "revisorNombre"
+                 FROM reclamaciones r
+                 JOIN publicaciones p ON p.id = r.publicacion_id
+                 LEFT JOIN usuarios rev ON rev.id = r.revisado_por_id
+                 WHERE p.usuario_id = :uid OR r.solicitante_usuario_id = :uid
+                 ORDER BY r.fecha_creacion DESC'
+            );
+            $stmt->execute([':uid' => $usuarioId]);
+            return $stmt->fetchAll();
+        }
+        return self::listarConTitulo();
+    }
+
+    public static function puedeGestionar(string $recId, string $usuarioId, string $rolCodigo): bool
+    {
+        if ($rolCodigo === 'responsable_revision') {
+            return true;
+        }
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            return true;
+        }
+        $stmt = $pdo->prepare(
+            'SELECT 1
+             FROM reclamaciones r
+             JOIN publicaciones p ON p.id = r.publicacion_id
+             WHERE r.id = :rec_id AND p.usuario_id = :uid
+             LIMIT 1'
+        );
+        $stmt->execute([':rec_id' => $recId, ':uid' => $usuarioId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
     public static function listarConTitulo(): array
     {
         $pdo = Database::pdo();
