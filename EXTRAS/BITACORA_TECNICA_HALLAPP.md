@@ -89,3 +89,28 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
   * Autocompletado de nombre y contacto en `?page=detalle` cuando el usuario tiene sesión iniciada.
   * Protección de `?action=gestionar_reclamacion` exigiendo sesión iniciada (`HTTP 401` si no hay sesión).
   * Registro de `revisado_por_id` y `observacion_revision` en PostgreSQL (`ReclamacionModel.php`), visible tanto en el panel `?page=reclamaciones` como en `?page=perfil`.
+* **Paso 2 — Auditoría completa de IA y análisis multimodal (`22/12/2026`):**
+  * `ApiController::registrarSugerenciaIA` retorna el UUID (`sugerenciaId`) para asociarlo al formulario en `crear.php`.
+  * Al guardar una publicación que usó asistencia IA, `vincularSugerenciaIA` actualiza `sugerencias_ia` con `publicacion_id` y `aceptada_por_usuario = TRUE` (`RF-11`).
+  * `consultarGemini` soporta entrada multimodal (`inlineData` base64 en `JPG/PNG/WEBP` hasta `4 MB`) para analizar también la foto adjunta si el usuario la selecciona antes de pedir sugerencia.
+* **Mejora visual y funcional del Perfil de Usuario (`22/12/2026`):**
+  * Rediseño completo de `app/Views/auth/perfil.php` con banner de identidad, avatar con iniciales, 4 tarjetas de métricas personales (reportados, activas, recuperados, reclamaciones) y tarjetas con miniatura de imagen.
+  * Edición en línea de nombre y teléfono (`UsuarioModel::actualizarPerfil` + `AuthController::perfil`) sincronizada con PostgreSQL y la sesión activa.
+* **Regla de visibilidad en Explorar (`22/12/2026`):**
+  * `PublicacionModel::listar()` ahora filtra exclusivamente publicaciones con `estado = 'activa'`, ocultando automáticamente de **Explorar** los objetos ya reclamados o cerrados (que siguen visibles en el historial del perfil y en el panel de reclamaciones).
+* **Bandeja privada tipo chat en Perfil (`22/12/2026`):**
+  * Se retiró el listado público de reclamaciones de la barra superior (`RNF-03 Privacidad`).
+  * Ahora cada usuario ve únicamente en su perfil (`?page=perfil#bandeja`) los mensajes recibidos sobre sus publicaciones y los mensajes que envió, en formato burbuja tipo chat con contador de notificaciones en el navbar.
+  * Solo el dueño de la publicación (o `responsable_revision`) puede responder, aprobar o rechazar una reclamación (`ReclamacionModel::puedeGestionar`).
+* **Validación y normalización de nombres en Registro, Perfil y PostgreSQL (`22/12/2026`):**
+  * `UsuarioModel::normalizarYValidarNombre` exige solo letras y espacios, mínimo nombre y apellido (cada palabra de 2+ letras) y formatea automáticamente a *Title Case* (ej. `Steven Ruiz`, `Maik Cardenas`).
+  * Se añadió el constraint `chk_usuarios_nombre_logico` en `database/hallapp_neon_postgres.sql` y se mejoró el diseño de los botones de usuario y `+ Reportar objeto` en `header.php`.
+* **Ubicación nacional en Colombia (`ciudad`, `barrio`, `ubicacion`) (`22/12/2026`):**
+  * Añadidas columnas `ciudad` (`VARCHAR(80)`) y `barrio` (`VARCHAR(100)`) en `publicaciones` (`hallapp_neon_postgres.sql`), índice `idx_publicaciones_ciudad` y actualización de `vw_publicaciones_detalle`.
+  * Formulario `crear.php` actualizado con selector/datalist de ciudades de Colombia, barrio/sector y lugar específico, integrados en la búsqueda de Explorar, detalle y contexto de Gemini IA.
+* **Bloqueo de auto-reclamación (`22/12/2026`):**
+  * El dueño de una publicación ya no ve el formulario de reclamación en `?page=detalle` (ve un acceso directo a su Bandeja).
+  * Validación en `ApiController::crear_reclamacion` (`HTTP 400`) y trigger `trg_evitar_autoreclamacion` en PostgreSQL (`hallapp_neon_postgres.sql`).
+  * Visibilidad del perfil público del publicador (avatar de iniciales + nombre en tarjetas de Explorar y en `?page=detalle`, protegiendo correo/teléfono por `RNF-03`).
+  * Autenticación obligatoria para reclamar o escribir al publicador (`detalle.php` muestra acceso a login/registro a visitantes y `ApiController::crear_reclamacion` exige sesión `HTTP 401`).
+  * Auto-guardado de borrador en `localStorage` en formularios de publicación (`crear.php`) y reclamación (`detalle.php`) para evitar pérdida de datos al recargar la página, más botón *Limpiar borrador* y compresión automática de imágenes hasta `10 MB`.

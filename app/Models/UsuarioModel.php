@@ -7,6 +7,36 @@ use App\Config\Database;
 
 class UsuarioModel
 {
+    public static function normalizarYValidarNombre(string $nombre): string
+    {
+        $limpio = preg_replace('/\s+/', ' ', trim($nombre)) ?? '';
+        if (!preg_match('/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/u', $limpio)) {
+            throw new \InvalidArgumentException('El nombre solo debe contener letras y espacios (sin números ni símbolos).');
+        }
+        $palabras = explode(' ', $limpio);
+        if (count($palabras) < 2) {
+            throw new \InvalidArgumentException('Ingresa al menos tu primer nombre y primer apellido.');
+        }
+        foreach ($palabras as $p) {
+            if (strlen($p) < 2) {
+                throw new \InvalidArgumentException('Cada nombre y apellido debe tener al menos 2 letras.');
+            }
+        }
+        // Title Case respetando tildes y ñ
+        $title = preg_replace_callback('/\S+/u', function (array $m): string {
+            $w = $m[0];
+            $first = strtoupper(substr($w, 0, 1));
+            $rest = strtolower(substr($w, 1));
+            if (function_exists('mb_strtoupper') && function_exists('mb_strtolower')) {
+                $first = mb_strtoupper(mb_substr($w, 0, 1, 'UTF-8'), 'UTF-8');
+                $rest = mb_strtolower(mb_substr($w, 1, null, 'UTF-8'), 'UTF-8');
+            }
+            return $first . $rest;
+        }, $limpio);
+
+        return $title ?? $limpio;
+    }
+
     public static function buscarPorCorreo(string $correo): ?array
     {
         $pdo = Database::pdo();
@@ -44,6 +74,7 @@ class UsuarioModel
             throw new \RuntimeException('Rol persona_publicadora no encontrado en la base de datos.');
         }
 
+        $nombreNormalizado = self::normalizarYValidarNombre($nombre);
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = $pdo->prepare(
             'INSERT INTO usuarios (rol_id, nombre_completo, correo, telefono, password_hash)
@@ -52,7 +83,7 @@ class UsuarioModel
         );
         $stmt->execute([
             ':rol_id' => $rol['id'],
-            ':nombre' => trim($nombre),
+            ':nombre' => $nombreNormalizado,
             ':correo' => strtolower(trim($correo)),
             ':telefono' => trim($telefono) !== '' ? trim($telefono) : null,
             ':hash' => $hash,
@@ -100,5 +131,72 @@ class UsuarioModel
         );
         $stmt->execute([':uid' => $usuarioId]);
         return $stmt->fetchAll();
+    }
+
+    public static function reclamacionesRecibidas(string $usuarioId): array
+    {
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            return [];
+        }
+        $stmt = $pdo->prepare(
+            'SELECT r.id, r.estado, r.mensaje, r.observacion_revision AS "observacionRevision",
+                    r.solicitante_nombre AS "solicitanteNombre", r.solicitante_contacto AS "solicitanteContacto",
+                    r.fecha_creacion AS "fechaCreacion", r.fecha_revision AS "fechaRevision",
+                    p.id AS "publicacionId", p.titulo AS "publicacionTitulo", p.tipo AS "publicacionTipo"
+             FROM reclamaciones r
+             JOIN publicaciones p ON p.id = r.publicacion_id
+             WHERE p.usuario_id = :uid
+             ORDER BY r.fecha_creacion DESC'
+        );
+        $stmt->execute([':uid' => $usuarioId]);
+        return $stmt->fetchAll();
+    }
+
+    public static function contarPendientesRecibidas(string $usuarioId): int
+    {
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            return 0;
+        }
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*)
+             FROM reclamaciones r
+             JOIN publicaciones p ON p.id = r.publicacion_id
+             WHERE p.usuario_id = :uid AND r.estado IN (\'pendiente\', \'en_revision\')'
+        );
+        $stmt->execute([':uid' => $usuarioId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    public static function actualizarPerfil(string $usuarioId, string $nombre, string $telefono): ?array
+    {
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            return null;
+        }
+        $nombreNormalizado = self::normalizarYValidarNombre($nombre);
+        $stmt = $pdo->prepare(
+            'UPDATE usuarios
+             SET nombre_completo = :nombre,
+                 telefono = :telefono
+             WHERE id = :id
+             RETURNING id, rol_id, nombre_completo, correo, telefono'
+        );
+        $stmt->execute([
+            ':nombre' => $nombreNormalizado,
+            ':telefono' => trim($telefono) !== '' ? trim($telefono) : null,
+            ':id' => $usuarioId,
+        ]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            return null;
+        }
+        $rolStmt = $pdo->prepare('SELECT codigo, nombre FROM roles WHERE id = :id LIMIT 1');
+        $rolStmt->execute([':id' => $row['rol_id']]);
+        $rol = $rolStmt->fetch();
+        $row['rol_codigo'] = $rol['codigo'] ?? 'persona_publicadora';
+        $row['rol_nombre'] = $rol['nombre'] ?? 'Persona Publicadora';
+        return $row;
     }
 }

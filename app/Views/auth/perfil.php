@@ -2,49 +2,199 @@
 /** @var array $usuario */
 /** @var array $misPublicaciones */
 /** @var array $misReclamaciones */
-$pageTitle = 'Mi Perfil · HallApp';
+/** @var array $reclamacionesRecibidas */
+/** @var string|null $perfilMsg */
+/** @var string|null $perfilErr */
+$pageTitle = 'Mi Perfil y Bandeja · HallApp';
 $currentPage = 'perfil';
 require __DIR__ . '/../layouts/header.php';
+
+$partesNombre = preg_split('/\s+/', trim((string)($usuario['nombre'] ?? 'U'))) ?: ['U'];
+$iniciales = strtoupper(substr($partesNombre[0], 0, 1) . (isset($partesNombre[1]) ? substr($partesNombre[1], 0, 1) : ''));
+
+$totalPubs = count($misPublicaciones);
+$totalActivas = count(array_filter($misPublicaciones, fn(array $p): bool => ($p['estado'] ?? '') === 'activa'));
+$totalReclamadas = count(array_filter($misPublicaciones, fn(array $p): bool => ($p['estado'] ?? '') === 'reclamada'));
+$totalRecibidas = count($reclamacionesRecibidas);
 ?>
 
   <main class="container page-wrap">
-    <section class="panel" data-aos="fade-up" style="margin-bottom:24px;">
-      <div class="section-head" style="margin:0;">
+    <?php if (!empty($perfilMsg)): ?>
+      <div class="alert alert-ok"><?= htmlspecialchars($perfilMsg) ?></div>
+    <?php endif; ?>
+    <?php if (!empty($perfilErr)): ?>
+      <div class="alert alert-err"><?= htmlspecialchars($perfilErr) ?></div>
+    <?php endif; ?>
+
+    <!-- Banner principal del perfil -->
+    <section class="profile-banner" data-aos="fade-up">
+      <div class="profile-identity">
+        <div class="profile-avatar"><?= htmlspecialchars($iniciales) ?></div>
         <div>
-          <span class="pill pill-reclamada"><?= htmlspecialchars($usuario['rol_nombre']) ?></span>
-          <h2 style="margin:8px 0 4px;">Hola, <?= htmlspecialchars($usuario['nombre']) ?></h2>
-          <span class="meta">
-            <?= htmlspecialchars($usuario['correo']) ?>
-            <?= !empty($usuario['telefono']) ? ' · Tel: ' . htmlspecialchars($usuario['telefono']) : '' ?>
-          </span>
+          <div class="badges-row" style="margin-bottom:6px;">
+            <span class="pill pill-reclamada"><?= htmlspecialchars($usuario['rol_nombre']) ?></span>
+            <span class="pill pill-encontrado">Cuenta activa</span>
+          </div>
+          <h2 style="margin:0 0 4px;font-size:1.65rem;">Hola, <?= htmlspecialchars($usuario['nombre']) ?></h2>
+          <div class="meta">
+            ✉️ <?= htmlspecialchars($usuario['correo']) ?>
+            <?= !empty($usuario['telefono']) ? ' · 📱 ' . htmlspecialchars($usuario['telefono']) : ' · Sin teléfono registrado' ?>
+          </div>
         </div>
-        <div class="nav-actions">
-          <a class="btn btn-primary" href="?page=publicar">+ Reportar objeto</a>
-          <a class="btn" href="?page=inicio#catalogo">Ver en Explorar</a>
-          <a class="btn" href="?page=logout">Cerrar sesión</a>
-        </div>
+      </div>
+
+      <div class="nav-actions" style="flex-wrap:wrap;">
+        <a class="btn btn-primary" href="?page=publicar">+ Reportar objeto</a>
+        <a class="btn" href="?page=inicio#catalogo">Explorar catálogo</a>
+        <button type="button" class="btn" onclick="toggleEditarPerfil()">✏️ Editar perfil</button>
+        <a class="btn" href="?page=logout">Cerrar sesión</a>
       </div>
     </section>
 
-    <section class="detail-grid" data-aos="fade-up">
+    <!-- Estadísticas del usuario -->
+    <section class="profile-stats" data-aos="fade-up" data-aos-delay="80">
+      <div class="profile-stat-card">
+        <span class="profile-stat-num"><?= $totalPubs ?></span>
+        <span class="meta">Objetos reportados</span>
+      </div>
+      <div class="profile-stat-card">
+        <span class="profile-stat-num"><?= $totalActivas ?></span>
+        <span class="meta">Publicaciones activas</span>
+      </div>
+      <div class="profile-stat-card">
+        <span class="profile-stat-num"><?= $totalReclamadas ?></span>
+        <span class="meta">Objetos recuperados</span>
+      </div>
+      <div class="profile-stat-card">
+        <span class="profile-stat-num"><?= $totalRecibidas ?></span>
+        <span class="meta">Mensajes recibidos</span>
+      </div>
+    </section>
+
+    <!-- Panel desplegable para editar perfil -->
+    <section id="panel-editar-perfil" class="panel" style="display:none;margin-bottom:24px;">
+      <div class="modal-head">
+        <h3>Actualizar mis datos</h3>
+        <button type="button" class="btn" onclick="toggleEditarPerfil()">✕</button>
+      </div>
+      <form method="POST" action="?page=perfil" class="form-grid-2">
+        <div class="form-group">
+          <label for="edit-nombre">Nombre completo</label>
+          <input id="edit-nombre" name="nombre" required minlength="3" maxlength="120" value="<?= htmlspecialchars($usuario['nombre']) ?>" />
+        </div>
+        <div class="form-group">
+          <label for="edit-tel">Teléfono de contacto</label>
+          <input id="edit-tel" name="telefono" maxlength="30" value="<?= htmlspecialchars($usuario['telefono'] ?? '') ?>" placeholder="3001234567" />
+        </div>
+        <div style="grid-column:1/-1;">
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- BANDEJA DE ENTRADA PRIVADA TIPO CHAT -->
+    <section id="bandeja" class="panel" style="margin-bottom:24px;" data-aos="fade-up" data-aos-delay="100">
+      <div class="section-head" style="margin:0 0 14px;">
+        <div>
+          <span class="hero-pill" style="margin-bottom:6px;"><span class="dot"></span> BANDEJA PRIVADA</span>
+          <h3 style="margin:0;">Notificaciones y mensajes sobre tus publicaciones (<?= $totalRecibidas ?>)</h3>
+          <span class="meta">Solo tú puedes ver los mensajes que te envían sobre tus objetos reportados</span>
+        </div>
+      </div>
+
+      <?php if (empty($reclamacionesRecibidas)): ?>
+        <div class="empty-box">
+          <p class="meta" style="margin:0;">Aún no tienes mensajes en tu bandeja. Cuando alguien encuentre o reclame un objeto tuyo, te llegará aquí.</p>
+        </div>
+      <?php else: ?>
+        <div class="claims-list">
+          <?php foreach ($reclamacionesRecibidas as $rec): ?>
+            <article class="chat-thread" id="thread-<?= htmlspecialchars($rec['id']) ?>">
+              <div class="claim-head">
+                <div>
+                  <strong>📦 <?= htmlspecialchars($rec['publicacionTitulo']) ?></strong>
+                  <span class="pill pill-<?= htmlspecialchars($rec['publicacionTipo']) ?>" style="margin-left:6px;">
+                    <?= htmlspecialchars($rec['publicacionTipo']) ?>
+                  </span>
+                </div>
+                <span class="pill pill-<?= $rec['estado'] === 'aprobada' ? 'encontrado' : ($rec['estado'] === 'rechazada' ? 'perdido' : 'reclamada') ?>">
+                  <?= htmlspecialchars($rec['estado']) ?>
+                </span>
+              </div>
+
+              <div class="chat-messages">
+                <div class="chat-msg-in">
+                  <div class="chat-sender">
+                    <strong><?= htmlspecialchars($rec['solicitanteNombre']) ?></strong>
+                    <span>· <?= htmlspecialchars($rec['solicitanteContacto']) ?></span>
+                  </div>
+                  <p><?= nl2br(htmlspecialchars($rec['mensaje'])) ?></p>
+                </div>
+
+                <?php if (!empty($rec['observacionRevision'])): ?>
+                  <div class="chat-msg-out">
+                    <div class="chat-sender"><strong>Tu respuesta</strong></div>
+                    <p><?= nl2br(htmlspecialchars($rec['observacionRevision'])) ?></p>
+                  </div>
+                <?php endif; ?>
+              </div>
+
+              <div class="chat-reply-row">
+                <input
+                  type="text"
+                  id="obs-<?= htmlspecialchars($rec['id']) ?>"
+                  maxlength="500"
+                  placeholder="Escribe una respuesta o nota de entrega..."
+                  value="<?= htmlspecialchars($rec['observacionRevision'] ?? '') ?>"
+                />
+                <button type="button" class="btn" onclick="gestionarInbox('<?= htmlspecialchars($rec['id']) ?>', 'en_revision')">Responder</button>
+                <button type="button" class="btn btn-primary" onclick="gestionarInbox('<?= htmlspecialchars($rec['id']) ?>', 'aprobada')">✓ Aprobar entrega</button>
+                <button type="button" class="btn" onclick="gestionarInbox('<?= htmlspecialchars($rec['id']) ?>', 'rechazada')">✕ Rechazar</button>
+              </div>
+            </article>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </section>
+
+    <!-- Mis objetos y mensajes enviados -->
+    <section class="detail-grid" data-aos="fade-up" data-aos-delay="140">
       <div class="panel">
-        <h3 style="margin:0 0 12px;">Mis objetos reportados (<?= count($misPublicaciones) ?>)</h3>
+        <div class="section-head" style="margin:0 0 14px;">
+          <div>
+            <h3 style="margin:0;">Mis objetos reportados (<?= $totalPubs ?>)</h3>
+            <span class="meta">Los activos aparecen en Explorar; los reclamados pasan a tu historial</span>
+          </div>
+          <a class="btn btn-primary" href="?page=publicar">+ Nuevo</a>
+        </div>
+
         <?php if (empty($misPublicaciones)): ?>
-          <p class="meta">Todavía no has reportado ningún objeto desde tu cuenta.</p>
-          <a class="btn btn-primary" href="?page=publicar">+ Reportar mi primer objeto</a>
+          <div class="empty-box">
+            <p class="meta" style="margin:0 0 12px;">Todavía no has reportado ningún objeto desde tu cuenta.</p>
+            <a class="btn btn-primary" href="?page=publicar">+ Reportar mi primer objeto</a>
+          </div>
         <?php else: ?>
           <div class="claims-list">
             <?php foreach ($misPublicaciones as $p): ?>
-              <a class="card card-link" href="?page=detalle&id=<?= urlencode($p['id']) ?>" style="padding:14px;">
-                <div class="badges-row" style="margin-bottom:6px;">
-                  <span class="pill pill-<?= htmlspecialchars($p['tipo']) ?>"><?= htmlspecialchars($p['tipo']) ?></span>
-                  <span class="pill pill-reclamada"><?= htmlspecialchars($p['estado']) ?></span>
-                  <span class="meta"><?= htmlspecialchars($p['categoriaNombre']) ?></span>
-                </div>
-                <strong><?= htmlspecialchars($p['titulo']) ?></strong>
-                <?php if (!empty($p['ubicacion'])): ?>
-                  <span class="meta">📍 <?= htmlspecialchars($p['ubicacion']) ?></span>
+              <a class="profile-item-card" href="?page=detalle&id=<?= urlencode($p['id']) ?>">
+                <?php if (!empty($p['imagenUrl'])): ?>
+                  <img class="profile-thumb" src="<?= htmlspecialchars($p['imagenUrl']) ?>" alt="<?= htmlspecialchars($p['titulo']) ?>" />
+                <?php else: ?>
+                  <div class="profile-thumb profile-thumb-empty">📦</div>
                 <?php endif; ?>
+                <div style="flex:1;min-width:0;">
+                  <div class="badges-row" style="margin-bottom:4px;">
+                    <span class="pill pill-<?= htmlspecialchars($p['tipo']) ?>"><?= htmlspecialchars($p['tipo']) ?></span>
+                    <span class="pill pill-reclamada"><?= htmlspecialchars($p['estado']) ?></span>
+                    <span class="meta"><?= htmlspecialchars($p['categoriaNombre']) ?></span>
+                  </div>
+                  <strong style="display:block;margin-bottom:3px;"><?= htmlspecialchars($p['titulo']) ?></strong>
+                  <span class="meta">
+                    <?= !empty($p['ubicacion']) ? '📍 ' . htmlspecialchars($p['ubicacion']) . ' · ' : '' ?>
+                    <?= htmlspecialchars(substr((string)($p['fechaCreacion'] ?? ''), 0, 10)) ?>
+                  </span>
+                </div>
+                <span class="card-cta" style="padding:0;">Ver →</span>
               </a>
             <?php endforeach; ?>
           </div>
@@ -52,21 +202,39 @@ require __DIR__ . '/../layouts/header.php';
       </div>
 
       <div class="panel">
-        <h3 style="margin:0 0 12px;">Mis reclamaciones (<?= count($misReclamaciones) ?>)</h3>
+        <div class="section-head" style="margin:0 0 14px;">
+          <div>
+            <h3 style="margin:0;">Mensajes que envié (<?= count($misReclamaciones) ?>)</h3>
+            <span class="meta">Reclamaciones o avisos que enviaste a otros usuarios</span>
+          </div>
+        </div>
+
         <?php if (empty($misReclamaciones)): ?>
-          <p class="meta">No has enviado reclamaciones aún.</p>
+          <div class="empty-box">
+            <p class="meta" style="margin:0;">No has enviado mensajes a otras publicaciones aún.</p>
+          </div>
         <?php else: ?>
           <div class="claims-list">
             <?php foreach ($misReclamaciones as $r): ?>
-              <div style="border:1px solid var(--border);border-radius:14px;padding:12px;">
-                <strong><?= htmlspecialchars($r['publicacionTitulo']) ?></strong>
-                <div class="meta">Estado: <?= htmlspecialchars($r['estado']) ?></div>
-                <p style="margin:6px 0 0;font-size:0.86rem;"><?= htmlspecialchars($r['mensaje']) ?></p>
-                <?php if (!empty($r['observacionRevision'])): ?>
-                  <div class="alert alert-ok" style="margin:8px 0 0;">
-                    <strong>Respuesta de revisión:</strong> <?= htmlspecialchars($r['observacionRevision']) ?>
+              <div class="profile-claim-item">
+                <div class="claim-head">
+                  <strong><?= htmlspecialchars($r['publicacionTitulo']) ?></strong>
+                  <span class="pill pill-<?= $r['estado'] === 'aprobada' ? 'encontrado' : ($r['estado'] === 'rechazada' ? 'perdido' : 'reclamada') ?>">
+                    <?= htmlspecialchars($r['estado']) ?>
+                  </span>
+                </div>
+                <div class="chat-messages" style="margin-top:8px;">
+                  <div class="chat-msg-out">
+                    <div class="chat-sender"><strong>Tu mensaje</strong></div>
+                    <p><?= nl2br(htmlspecialchars($r['mensaje'])) ?></p>
                   </div>
-                <?php endif; ?>
+                  <?php if (!empty($r['observacionRevision'])): ?>
+                    <div class="chat-msg-in">
+                      <div class="chat-sender"><strong>Respuesta del dueño</strong></div>
+                      <p><?= nl2br(htmlspecialchars($r['observacionRevision'])) ?></p>
+                    </div>
+                  <?php endif; ?>
+                </div>
               </div>
             <?php endforeach; ?>
           </div>
@@ -74,5 +242,29 @@ require __DIR__ . '/../layouts/header.php';
       </div>
     </section>
   </main>
+
+  <script>
+    function toggleEditarPerfil() {
+      const panel = document.getElementById('panel-editar-perfil');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function gestionarInbox(id, estado) {
+      const obsInput = document.getElementById('obs-' + id);
+      const observacion = obsInput ? obsInput.value : '';
+      const res = await fetch('?action=gestionar_reclamacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reclamacionId: id, estado, observacion })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        await notifyErr('Error', data.error || 'No se pudo actualizar.');
+        return;
+      }
+      await notifyOk('Actualizado', 'Se guardó tu respuesta y el estado: ' + estado);
+      window.location.reload();
+    }
+  </script>
 
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

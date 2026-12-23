@@ -94,7 +94,7 @@ require __DIR__ . '/../layouts/header.php';
       </div>
 
       <div class="filters-bar">
-        <input id="f-texto" type="search" placeholder="Buscar objeto, descripción o ubicación..." oninput="cargarPublicaciones()" />
+        <input id="f-texto" type="search" placeholder="Buscar objeto, ciudad, barrio o lugar..." oninput="cargarPublicaciones()" />
         <select id="f-categoria" onchange="sincronizarChip(this.value); cargarPublicaciones()">
           <option value="">Todas las categorías</option>
           <?php foreach ($categorias as $cat): ?>
@@ -164,7 +164,11 @@ require __DIR__ . '/../layouts/header.php';
             </div>
             <strong>${p.titulo}</strong>
             <span class="meta">${nombreCategoria(p.categoriaId)}</span>
-            ${p.ubicacion ? `<span class="meta">📍 ${p.ubicacion}</span>` : ''}
+            ${(p.ciudad || p.barrio || p.ubicacion) ? `<span class="meta">📍 ${[p.ciudad, p.barrio, p.ubicacion].filter(Boolean).join(' · ')}</span>` : ''}
+            <div class="card-publisher">
+              <span class="mini-avatar">${(p.publicadorNombre || 'U').trim().charAt(0).toUpperCase()}</span>
+              <span class="meta">Por ${p.publicadorNombre || 'Usuario HallApp'}</span>
+            </div>
             <span class="card-cta">Ver detalle y reclamar →</span>
           </div>
         </a>
