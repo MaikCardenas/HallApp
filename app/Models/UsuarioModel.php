@@ -208,4 +208,29 @@ class UsuarioModel
         $row['rol_nombre'] = $rol['nombre'] ?? 'Persona Publicadora';
         return $row;
     }
+
+    public static function cambiarPassword(string $usuarioId, string $passwordActual, string $passwordNueva): void
+    {
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            throw new \RuntimeException('Base de datos no conectada.');
+        }
+        if (strlen($passwordNueva) < 6) {
+            throw new \InvalidArgumentException('La nueva contraseña debe tener al menos 6 caracteres.');
+        }
+        $stmt = $pdo->prepare('SELECT password_hash FROM usuarios WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $usuarioId]);
+        $hashActual = (string)$stmt->fetchColumn();
+
+        if ($hashActual === '' || !password_verify($passwordActual, $hashActual)) {
+            throw new \InvalidArgumentException('La contraseña actual no es correcta.');
+        }
+        if ($passwordActual === $passwordNueva) {
+            throw new \InvalidArgumentException('La nueva contraseña debe ser diferente a la actual.');
+        }
+
+        $nuevoHash = password_hash($passwordNueva, PASSWORD_DEFAULT);
+        $upd = $pdo->prepare('UPDATE usuarios SET password_hash = :hash WHERE id = :id');
+        $upd->execute([':hash' => $nuevoHash, ':id' => $usuarioId]);
+    }
 }
