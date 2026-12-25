@@ -719,6 +719,15 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 12px 26px rgba(79, 70, 229, 0.42);
   transform: translateY(-2px);
 }
+.btn-danger-soft {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+.btn-danger-soft:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
 .publisher-row {
   display: inline-flex;
   align-items: center;

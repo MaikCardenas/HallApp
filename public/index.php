@@ -37,6 +37,7 @@ match ($page) {
     'perfil'        => (new AuthController())->perfil(),
     'logout'        => (new AuthController())->logout(),
     'publicar'      => (new PublicacionController())->crear(),
+    'editar'        => (new PublicacionController())->editar((string)($_GET['id'] ?? '')),
     'detalle'       => (new PublicacionController())->detalle((string)($_GET['id'] ?? '')),
     'reclamaciones' => (new ReclamacionController())->index(),
     'como-funciona' => (new InfoController())->comoFunciona(),

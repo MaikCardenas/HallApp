@@ -163,4 +163,76 @@ class PublicacionModel
         }
         Database::write('publicaciones.json', $publicaciones);
     }
+
+    public static function actualizar(string $id, string $usuarioId, array $data, ?array $imgInfo = null): bool
+    {
+        $pdo = Database::pdo();
+        if ($pdo !== null) {
+            $stmt = $pdo->prepare(
+                'UPDATE publicaciones
+                 SET titulo = :titulo,
+                     descripcion = :desc,
+                     tipo = :tipo,
+                     categoria_id = :cat,
+                     ciudad = :ciudad,
+                     barrio = :barrio,
+                     ubicacion = :ubicacion
+                 WHERE id = :id AND usuario_id = :uid'
+            );
+            $stmt->execute([
+                ':titulo' => $data['titulo'],
+                ':desc' => $data['descripcion'],
+                ':tipo' => $data['tipo'],
+                ':cat' => $data['categoriaId'],
+                ':ciudad' => ($data['ciudad'] ?? '') !== '' ? $data['ciudad'] : null,
+                ':barrio' => ($data['barrio'] ?? '') !== '' ? $data['barrio'] : null,
+                ':ubicacion' => ($data['ubicacion'] ?? '') !== '' ? $data['ubicacion'] : null,
+                ':id' => $id,
+                ':uid' => $usuarioId,
+            ]);
+            if ($stmt->rowCount() === 0) {
+                return false;
+            }
+
+            if ($imgInfo && !empty($imgInfo['url'])) {
+                $pdo->prepare('UPDATE imagenes_publicacion SET es_principal = FALSE WHERE publicacion_id = :pid')
+                    ->execute([':pid' => $id]);
+                $imgStmt = $pdo->prepare(
+                    'INSERT INTO imagenes_publicacion (publicacion_id, archivo_nombre, ruta_o_url, tipo_mime, tamano_bytes, es_principal)
+                     VALUES (:pub_id, :nombre, :ruta, :mime, :bytes, TRUE)'
+                );
+                $imgStmt->execute([
+                    ':pub_id' => $id,
+                    ':nombre' => basename($imgInfo['url']),
+                    ':ruta' => $imgInfo['url'],
+                    ':mime' => $imgInfo['mime'] ?? 'image/jpeg',
+                    ':bytes' => $imgInfo['bytes'] ?? 1,
+                ]);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public static function cambiarEstadoPropio(string $id, string $usuarioId, string $estado): bool
+    {
+        $pdo = Database::pdo();
+        if ($pdo === null || !in_array($estado, ['activa', 'reclamada', 'cerrada'], true)) {
+            return false;
+        }
+        $stmt = $pdo->prepare('UPDATE publicaciones SET estado = :estado WHERE id = :id AND usuario_id = :uid');
+        $stmt->execute([':estado' => $estado, ':id' => $id, ':uid' => $usuarioId]);
+        return $stmt->rowCount() > 0;
+    }
+
+    public static function eliminarPropio(string $id, string $usuarioId): bool
+    {
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            return false;
+        }
+        $stmt = $pdo->prepare('DELETE FROM publicaciones WHERE id = :id AND usuario_id = :uid');
+        $stmt->execute([':id' => $id, ':uid' => $usuarioId]);
+        return $stmt->rowCount() > 0;
+    }
 }
