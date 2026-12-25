@@ -126,28 +126,31 @@ $totalRecibidas = count($reclamacionesRecibidas);
                 <div class="chat-msg-in">
                   <div class="chat-sender">
                     <strong><?= htmlspecialchars($rec['solicitanteNombre']) ?></strong>
-                    <span>· <?= htmlspecialchars($rec['solicitanteContacto']) ?></span>
+                    <span>· <?= htmlspecialchars($rec['solicitanteContacto']) ?> · <?= htmlspecialchars(substr((string)($rec['fechaCreacion'] ?? ''), 0, 16)) ?></span>
                   </div>
                   <p><?= nl2br(htmlspecialchars($rec['mensaje'])) ?></p>
                 </div>
 
-                <?php if (!empty($rec['observacionRevision'])): ?>
-                  <div class="chat-msg-out">
-                    <div class="chat-sender"><strong>Tu respuesta</strong></div>
-                    <p><?= nl2br(htmlspecialchars($rec['observacionRevision'])) ?></p>
+                <?php foreach (($rec['mensajes'] ?? []) as $m): ?>
+                  <?php $esMio = ($m['emisorId'] ?? '') === $usuario['id']; ?>
+                  <div class="<?= $esMio ? 'chat-msg-out' : 'chat-msg-in' ?>">
+                    <div class="chat-sender">
+                      <strong><?= $esMio ? 'Tú' : htmlspecialchars($m['emisorNombre']) ?></strong>
+                      <span>· <?= htmlspecialchars(substr((string)($m['fechaEnvio'] ?? ''), 0, 16)) ?></span>
+                    </div>
+                    <p><?= nl2br(htmlspecialchars($m['mensaje'])) ?></p>
                   </div>
-                <?php endif; ?>
+                <?php endforeach; ?>
               </div>
 
               <div class="chat-reply-row">
                 <input
                   type="text"
                   id="obs-<?= htmlspecialchars($rec['id']) ?>"
-                  maxlength="500"
-                  placeholder="Escribe una respuesta o nota de entrega..."
-                  value="<?= htmlspecialchars($rec['observacionRevision'] ?? '') ?>"
+                  maxlength="1000"
+                  placeholder="Escribe un mensaje en este chat..."
                 />
-                <button type="button" class="btn" onclick="gestionarInbox('<?= htmlspecialchars($rec['id']) ?>', 'en_revision')">Responder</button>
+                <button type="button" class="btn" onclick="enviarMensajeChat('<?= htmlspecialchars($rec['id']) ?>', 'obs-<?= htmlspecialchars($rec['id']) ?>')">Enviar mensaje</button>
                 <button type="button" class="btn btn-primary" onclick="gestionarInbox('<?= htmlspecialchars($rec['id']) ?>', 'aprobada')">✓ Aprobar entrega</button>
                 <button type="button" class="btn" onclick="gestionarInbox('<?= htmlspecialchars($rec['id']) ?>', 'rechazada')">✕ Rechazar</button>
               </div>
@@ -228,15 +231,29 @@ $totalRecibidas = count($reclamacionesRecibidas);
                 </div>
                 <div class="chat-messages" style="margin-top:8px;">
                   <div class="chat-msg-out">
-                    <div class="chat-sender"><strong>Tu mensaje</strong></div>
+                    <div class="chat-sender"><strong>Tú</strong> · <?= htmlspecialchars(substr((string)($r['fechaCreacion'] ?? ''), 0, 16)) ?></div>
                     <p><?= nl2br(htmlspecialchars($r['mensaje'])) ?></p>
                   </div>
-                  <?php if (!empty($r['observacionRevision'])): ?>
+                  <?php if (empty($r['mensajes']) && !empty($r['observacionRevision'])): ?>
                     <div class="chat-msg-in">
                       <div class="chat-sender"><strong>Respuesta del dueño</strong></div>
                       <p><?= nl2br(htmlspecialchars($r['observacionRevision'])) ?></p>
                     </div>
                   <?php endif; ?>
+                  <?php foreach (($r['mensajes'] ?? []) as $m): ?>
+                    <?php $esMio = ($m['emisorId'] ?? '') === $usuario['id']; ?>
+                    <div class="<?= $esMio ? 'chat-msg-out' : 'chat-msg-in' ?>">
+                      <div class="chat-sender">
+                        <strong><?= $esMio ? 'Tú' : htmlspecialchars($m['emisorNombre']) ?></strong>
+                        <span>· <?= htmlspecialchars(substr((string)($m['fechaEnvio'] ?? ''), 0, 16)) ?></span>
+                      </div>
+                      <p><?= nl2br(htmlspecialchars($m['mensaje'])) ?></p>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+                <div class="chat-reply-row" style="margin-top:8px;">
+                  <input type="text" id="sent-msg-<?= htmlspecialchars($r['id']) ?>" maxlength="1000" placeholder="Responder en el chat..." />
+                  <button type="button" class="btn" onclick="enviarMensajeChat('<?= htmlspecialchars($r['id']) ?>', 'sent-msg-<?= htmlspecialchars($r['id']) ?>')">Enviar</button>
                 </div>
               </div>
             <?php endforeach; ?>
@@ -252,7 +269,35 @@ $totalRecibidas = count($reclamacionesRecibidas);
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     }
 
+    async function enviarMensajeChat(reclamacionId, inputId) {
+      const input = document.getElementById(inputId);
+      const mensaje = input ? input.value.trim() : '';
+      if (!mensaje) {
+        await notifyErr('Mensaje vacío', 'Escribe un mensaje antes de enviar.');
+        return;
+      }
+      const res = await fetch('?action=enviar_mensaje_chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reclamacionId, mensaje })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        await notifyErr('Error', data.error || 'No se pudo enviar el mensaje.');
+        return;
+      }
+      window.location.reload();
+    }
+
     async function gestionarInbox(id, estado) {
+      const esAprobar = estado === 'aprobada';
+      const titulo = esAprobar ? '¿Aprobar entrega del objeto?' : '¿Rechazar reclamación?';
+      const texto = esAprobar ? 'El objeto pasará a estado reclamada y saldrá de Explorar.' : 'La reclamación quedará marcada como rechazada.';
+      const ok = window.Swal
+        ? (await Swal.fire({ title: titulo, text: texto, icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, confirmar', cancelButtonText: 'Cancelar', confirmButtonColor: esAprobar ? '#4338ca' : '#b91c1c' })).isConfirmed
+        : confirm(titulo);
+      if (!ok) return;
+
       const obsInput = document.getElementById('obs-' + id);
       const observacion = obsInput ? obsInput.value : '';
       const res = await fetch('?action=gestionar_reclamacion', {
