@@ -128,3 +128,6 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
   * Nueva tabla `mensajes_reclamacion` en Neon PostgreSQL (`hallapp_neon_postgres.sql`) para almacenar conversaciones completas entre dueño y solicitante.
   * Nuevo endpoint `?action=enviar_mensaje_chat` (`ApiController`) con validación de participantes (`ReclamacionModel::puedeParticiparEnChat`).
   * Burbujas bidireccionales en **Bandeja privada** y **Mensajes que envié** (`perfil.php`), más alerta de confirmación `SweetAlert2` antes de aprobar o rechazar entregas.
+* **Paso 7 — Cambio de contraseña en Perfil (`25/12/2026`):**
+  * Nuevo método `UsuarioModel::cambiarPassword()` verificando contraseña actual con `password_verify()` y actualizando `password_hash()` en PostgreSQL.
+  * Panel desplegable **"🔒 Contraseña"** en `perfil.php` y manejo seguro en `AuthController::perfil()`.

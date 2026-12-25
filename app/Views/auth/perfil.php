@@ -46,7 +46,8 @@ $totalRecibidas = count($reclamacionesRecibidas);
       <div class="nav-actions" style="flex-wrap:wrap;">
         <a class="btn btn-primary" href="?page=publicar">+ Reportar objeto</a>
         <a class="btn" href="?page=inicio#catalogo">Explorar catálogo</a>
-        <button type="button" class="btn" onclick="toggleEditarPerfil()">✏️ Editar perfil</button>
+        <button type="button" class="btn" onclick="togglePanel('panel-editar-perfil')">✏️ Editar perfil</button>
+        <button type="button" class="btn" onclick="togglePanel('panel-cambiar-password')">🔒 Contraseña</button>
         <a class="btn" href="?page=logout">Cerrar sesión</a>
       </div>
     </section>
@@ -75,9 +76,10 @@ $totalRecibidas = count($reclamacionesRecibidas);
     <section id="panel-editar-perfil" class="panel" style="display:none;margin-bottom:24px;">
       <div class="modal-head">
         <h3>Actualizar mis datos</h3>
-        <button type="button" class="btn" onclick="toggleEditarPerfil()">✕</button>
+        <button type="button" class="btn" onclick="togglePanel('panel-editar-perfil')">✕</button>
       </div>
       <form method="POST" action="?page=perfil" class="form-grid-2">
+        <input type="hidden" name="accion" value="actualizar_perfil" />
         <div class="form-group">
           <label for="edit-nombre">Nombre completo</label>
           <input id="edit-nombre" name="nombre" required minlength="3" maxlength="120" value="<?= htmlspecialchars($usuario['nombre']) ?>" />
@@ -88,6 +90,32 @@ $totalRecibidas = count($reclamacionesRecibidas);
         </div>
         <div style="grid-column:1/-1;">
           <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Panel desplegable para cambiar contraseña -->
+    <section id="panel-cambiar-password" class="panel" style="display:none;margin-bottom:24px;">
+      <div class="modal-head">
+        <h3>Cambiar mi contraseña</h3>
+        <button type="button" class="btn" onclick="togglePanel('panel-cambiar-password')">✕</button>
+      </div>
+      <form method="POST" action="?page=perfil" class="form-grid-2">
+        <input type="hidden" name="accion" value="cambiar_password" />
+        <div class="form-group" style="grid-column:1/-1;">
+          <label for="pass-actual">Contraseña actual</label>
+          <input id="pass-actual" name="password_actual" type="password" required minlength="6" placeholder="••••••••" />
+        </div>
+        <div class="form-group">
+          <label for="pass-nueva">Nueva contraseña (mín. 6 caracteres)</label>
+          <input id="pass-nueva" name="password_nueva" type="password" required minlength="6" placeholder="••••••••" />
+        </div>
+        <div class="form-group">
+          <label for="pass-conf">Confirmar nueva contraseña</label>
+          <input id="pass-conf" name="password_confirmar" type="password" required minlength="6" placeholder="••••••••" />
+        </div>
+        <div style="grid-column:1/-1;">
+          <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
         </div>
       </form>
     </section>
@@ -264,9 +292,12 @@ $totalRecibidas = count($reclamacionesRecibidas);
   </main>
 
   <script>
-    function toggleEditarPerfil() {
-      const panel = document.getElementById('panel-editar-perfil');
-      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    function togglePanel(id) {
+      ['panel-editar-perfil', 'panel-cambiar-password'].forEach(pId => {
+        const el = document.getElementById(pId);
+        if (!el) return;
+        el.style.display = (pId === id && el.style.display === 'none') ? 'block' : 'none';
+      });
     }
 
     async function enviarMensajeChat(reclamacionId, inputId) {
