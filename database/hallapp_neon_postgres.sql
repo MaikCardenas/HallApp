@@ -134,17 +134,6 @@ CREATE INDEX IF NOT EXISTS idx_imagenes_publicacion ON imagenes_publicacion(publ
 CREATE INDEX IF NOT EXISTS idx_reclamaciones_publicacion ON reclamaciones(publicacion_id);
 CREATE INDEX IF NOT EXISTS idx_reclamaciones_estado ON reclamaciones(estado);
 
--- Hilo de chat multi-mensaje para reclamaciones (Bandeja privada)
-CREATE TABLE IF NOT EXISTS mensajes_reclamacion (
-    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    reclamacion_id  UUID NOT NULL REFERENCES reclamaciones(id) ON DELETE CASCADE,
-    emisor_id       UUID REFERENCES usuarios(id) ON DELETE SET NULL,
-    emisor_nombre   VARCHAR(120) NOT NULL,
-    mensaje         VARCHAR(1000) NOT NULL CHECK (char_length(trim(mensaje)) >= 1),
-    fecha_envio     TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS idx_mensajes_reclamacion_rec ON mensajes_reclamacion(reclamacion_id, fecha_envio ASC);
-
 -- ============================================================================
 -- 8. TRIGGERS DE AUDITORÍA Y REGLAS DE NEGOCIO
 -- ============================================================================
