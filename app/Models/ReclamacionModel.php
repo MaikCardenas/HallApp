@@ -52,6 +52,65 @@ class ReclamacionModel
         return (bool)$stmt->fetchColumn();
     }
 
+    public static function puedeParticiparEnChat(string $recId, string $usuarioId, string $rolCodigo): bool
+    {
+        if ($rolCodigo === 'responsable_revision') {
+            return true;
+        }
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            return true;
+        }
+        $stmt = $pdo->prepare(
+            'SELECT 1
+             FROM reclamaciones r
+             JOIN publicaciones p ON p.id = r.publicacion_id
+             WHERE r.id = :rec_id
+               AND (p.usuario_id = :uid OR r.solicitante_usuario_id = :uid)
+             LIMIT 1'
+        );
+        $stmt->execute([':rec_id' => $recId, ':uid' => $usuarioId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    public static function listarMensajes(string $recId): array
+    {
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            return [];
+        }
+        $stmt = $pdo->prepare(
+            'SELECT id, reclamacion_id AS "reclamacionId", emisor_id AS "emisorId",
+                    emisor_nombre AS "emisorNombre", mensaje, fecha_envio AS "fechaEnvio"
+             FROM mensajes_reclamacion
+             WHERE reclamacion_id = :rec_id
+             ORDER BY fecha_envio ASC'
+        );
+        $stmt->execute([':rec_id' => $recId]);
+        return $stmt->fetchAll();
+    }
+
+    public static function agregarMensaje(string $recId, string $emisorId, string $emisorNombre, string $mensaje): array
+    {
+        $pdo = Database::pdo();
+        if ($pdo === null) {
+            throw new \RuntimeException('Base de datos no conectada.');
+        }
+        $stmt = $pdo->prepare(
+            'INSERT INTO mensajes_reclamacion (reclamacion_id, emisor_id, emisor_nombre, mensaje)
+             VALUES (:rec_id, :emisor_id, :emisor_nombre, :mensaje)
+             RETURNING id, reclamacion_id AS "reclamacionId", emisor_id AS "emisorId",
+                       emisor_nombre AS "emisorNombre", mensaje, fecha_envio AS "fechaEnvio"'
+        );
+        $stmt->execute([
+            ':rec_id' => $recId,
+            ':emisor_id' => $emisorId,
+            ':emisor_nombre' => $emisorNombre,
+            ':mensaje' => trim($mensaje),
+        ]);
+        return $stmt->fetch();
+    }
+
     public static function listarConTitulo(): array
     {
         $pdo = Database::pdo();

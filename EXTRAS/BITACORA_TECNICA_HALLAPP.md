@@ -124,3 +124,7 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
   * `PublicacionModel::listarCiudadesActivas()` y filtro por `ciudad` en `ApiController` (`?action=listar&ciudad=...`).
   * Selector dinámico **"Todas las ciudades"** en `home/index.php` y función `tiempoRelativo()` en tarjetas (*"Hace X min"*, *"Ayer"*, etc.).
   * Botón **"🔗 Compartir enlace"** en `detalle.php` usando Web Share API o portapapeles con notificación `SweetAlert2`.
+* **Paso 6 — Hilo de chat multi-mensaje y confirmaciones (`25/12/2026`):**
+  * Nueva tabla `mensajes_reclamacion` en Neon PostgreSQL (`hallapp_neon_postgres.sql`) para almacenar conversaciones completas entre dueño y solicitante.
+  * Nuevo endpoint `?action=enviar_mensaje_chat` (`ApiController`) con validación de participantes (`ReclamacionModel::puedeParticiparEnChat`).
+  * Burbujas bidireccionales en **Bandeja privada** y **Mensajes que envié** (`perfil.php`), más alerta de confirmación `SweetAlert2` antes de aprobar o rechazar entregas.
