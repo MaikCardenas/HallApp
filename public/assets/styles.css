@@ -323,12 +323,15 @@ main.container {
   border-radius: 18px;
   padding: 14px;
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 1.8fr 1fr 1fr 1fr;
   gap: 12px;
   box-shadow: 0 8px 24px rgba(11, 36, 42, 0.04);
   margin-bottom: 24px;
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
+  .filters-bar { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
   .filters-bar { grid-template-columns: 1fr; }
 }
 input, select, textarea {

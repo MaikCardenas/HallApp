@@ -1,5 +1,6 @@
 <?php
 /** @var array $categorias */
+/** @var array $ciudades */
 /** @var int $totalPubs */
 /** @var int $totalEncontrados */
 /** @var int $totalReclamaciones */
@@ -95,6 +96,12 @@ require __DIR__ . '/../layouts/header.php';
 
       <div class="filters-bar">
         <input id="f-texto" type="search" placeholder="Buscar objeto, ciudad, barrio o lugar..." oninput="cargarPublicaciones()" />
+        <select id="f-ciudad" onchange="cargarPublicaciones()">
+          <option value="">Todas las ciudades</option>
+          <?php foreach (($ciudades ?? []) as $ciu): ?>
+            <option value="<?= htmlspecialchars($ciu) ?>"><?= htmlspecialchars($ciu) ?></option>
+          <?php endforeach; ?>
+        </select>
         <select id="f-categoria" onchange="sincronizarChip(this.value); cargarPublicaciones()">
           <option value="">Todas las categorías</option>
           <?php foreach ($categorias as $cat): ?>
@@ -133,10 +140,25 @@ require __DIR__ . '/../layouts/header.php';
       });
     }
 
+    function tiempoRelativo(fechaIso) {
+      if (!fechaIso) return '';
+      const diffSeg = Math.max(0, Math.floor((Date.now() - new Date(fechaIso).getTime()) / 1000));
+      if (diffSeg < 60) return 'Hace unos segundos';
+      const mins = Math.floor(diffSeg / 60);
+      if (mins < 60) return `Hace ${mins} min`;
+      const horas = Math.floor(mins / 60);
+      if (horas < 24) return `Hace ${horas} h`;
+      const dias = Math.floor(horas / 24);
+      if (dias === 1) return 'Ayer';
+      if (dias < 7) return `Hace ${dias} días`;
+      return String(fechaIso).slice(0, 10);
+    }
+
     async function cargarPublicaciones() {
       const params = new URLSearchParams({
         action: 'listar',
         texto: document.getElementById('f-texto').value,
+        ciudad: document.getElementById('f-ciudad').value,
         categoriaId: document.getElementById('f-categoria').value,
         tipo: document.getElementById('f-tipo').value,
       });
@@ -161,6 +183,7 @@ require __DIR__ . '/../layouts/header.php';
             <div class="badges-row">
               <span class="pill pill-${p.tipo}">${p.tipo}</span>
               ${p.estado === 'reclamada' ? '<span class="pill pill-reclamada">Reclamada</span>' : ''}
+              <span class="meta" style="margin-left:auto;font-size:0.75rem;">${tiempoRelativo(p.fechaCreacion)}</span>
             </div>
             <strong>${p.titulo}</strong>
             <span class="meta">${nombreCategoria(p.categoriaId)}</span>
