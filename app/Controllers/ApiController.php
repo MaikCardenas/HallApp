@@ -231,29 +231,7 @@ class ApiController
                 $this->json(['ok' => false, 'error' => 'Solo el dueño de la publicación puede gestionar este mensaje.'], 403);
             }
             ReclamacionModel::actualizarEstado($recId, $estado, $user['id'], $observacion);
-            if ($observacion !== '') {
-                ReclamacionModel::agregarMensaje($recId, $user['id'], $user['nombre'], $observacion);
-            }
             $this->json(['ok' => true]);
-        }
-
-        if ($method === 'POST' && $action === 'enviar_mensaje_chat') {
-            $user = Auth::user();
-            if ($user === null) {
-                $this->json(['ok' => false, 'error' => 'Debes iniciar sesión para enviar mensajes.'], 401);
-            }
-            $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
-            $recId = trim((string)($input['reclamacionId'] ?? ''));
-            $mensaje = trim((string)($input['mensaje'] ?? ''));
-
-            if ($recId === '' || strlen($mensaje) < 1 || strlen($mensaje) > 1000) {
-                $this->json(['ok' => false, 'error' => 'Escribe un mensaje válido (1 a 1000 caracteres).'], 400);
-            }
-            if (!ReclamacionModel::puedeParticiparEnChat($recId, $user['id'], $user['rol_codigo'] ?? '')) {
-                $this->json(['ok' => false, 'error' => 'No tienes permiso para participar en este chat.'], 403);
-            }
-            $msg = ReclamacionModel::agregarMensaje($recId, $user['id'], $user['nombre'], $mensaje);
-            $this->json(['ok' => true, 'mensaje' => $msg], 201);
         }
 
         $this->json(['ok' => false, 'error' => 'Acción no encontrada.'], 404);
