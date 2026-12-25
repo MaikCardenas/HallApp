@@ -1,6 +1,7 @@
 # Bitácora Técnica y Cambios de Arquitectura — HallApp
 
-**Fecha de actualización:** 14/12/2026  
+**Fecha de actualización:** 25/12/2026  
+**Versión actual:** `v1.1.0` (Sprint 3 completo)  
 **Proyecto:** HallApp – Aplicación web de objetos perdidos y encontrados (SENA · ADSO)
 
 ---
@@ -74,12 +75,12 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
 | **RF-05** | Buscar publicaciones por texto | Buscador `#f-texto` con consulta `ILIKE` en PostgreSQL | Cumple |
 | **RF-06** | Filtrar publicaciones por categoría | Chips rápidos + selector `#f-categoria` y `#f-tipo` | Cumple |
 | **RF-07** | Registrar reclamación asociada | Formulario en `?page=detalle` + `ReclamacionModel::crear` | Cumple |
-| **RF-08** | Consultar y gestionar reclamaciones | `?page=reclamaciones` + trigger `trg_reclamacion_aprobada` | Cumple |
+| **RF-08** | Consultar y gestionar reclamaciones | Bandeja privada `?page=perfil#bandeja` + trigger `trg_reclamacion_aprobada` | Cumple |
 | **RF-09** | Generar descripción sugerida con IA | `?action=sugerir_ia` (`gemini-3.5-flash-lite`) | Cumple |
 | **RF-10** | Sugerir categoría con IA | Validación contra catálogo activo `categorias` | Cumple |
 | **RF-11** | Revisar y confirmar sugerencias de IA | Campos editables antes de guardar + tabla `sugerencias_ia` | Cumple |
 | **RNF-02 / 03** | Seguridad y privacidad | Contraseñas con `password_hash`, credenciales en `.gitignore` | Cumple |
-| **RNF-08** | Validación de imágenes | Solo `JPG`, `PNG`, `WEBP` hasta `5 MB` en PHP y SQL | Cumple |
+| **RNF-08** | Validación de imágenes | Solo `JPG`, `PNG`, `WEBP` hasta `10 MB` (compresión Canvas en cliente + PHP/SQL) | Cumple |
 | **RNF-09** | Resiliencia de IA | Fallback automático local si falla la API externa | Cumple |
 
 ---
