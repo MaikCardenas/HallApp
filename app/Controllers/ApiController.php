@@ -17,11 +17,12 @@ class ApiController
             $texto = trim((string)($_GET['texto'] ?? ''));
             $cat = trim((string)($_GET['categoriaId'] ?? ''));
             $tipo = trim((string)($_GET['tipo'] ?? ''));
+            $ciudad = trim((string)($_GET['ciudad'] ?? ''));
 
             $this->json([
                 'ok' => true,
                 'categorias' => CategoriaModel::listarActivas(),
-                'publicaciones' => PublicacionModel::listar($texto, $cat, $tipo),
+                'publicaciones' => PublicacionModel::listar($texto, $cat, $tipo, $ciudad),
             ]);
         }
 

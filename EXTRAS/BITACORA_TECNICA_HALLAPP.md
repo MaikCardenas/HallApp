@@ -120,3 +120,7 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
   * Nueva vista dedicada `?page=editar&id=...` (`app/Views/publicaciones/editar.php`) con edición de título, tipo, categoría, ciudad/barrio/lugar, descripción y reemplazo opcional de imagen (compresión Canvas hasta 10 MB).
   * Nuevos endpoints en `ApiController` (`editar_publicacion`, `cerrar_publicacion`, `eliminar_publicacion`) protegidos por sesión y propiedad (`usuario_id = :uid` en `PublicacionModel`).
   * Botones de **Editar**, **Marcar como resuelta / cerrar** y **Eliminar** con confirmación SweetAlert2 en `detalle.php` y acceso directo de edición en `perfil.php`.
+* **Paso 5 — Filtro por Ciudad en Explorar, tiempo relativo y Compartir (`25/12/2026`):**
+  * `PublicacionModel::listarCiudadesActivas()` y filtro por `ciudad` en `ApiController` (`?action=listar&ciudad=...`).
+  * Selector dinámico **"Todas las ciudades"** en `home/index.php` y función `tiempoRelativo()` en tarjetas (*"Hace X min"*, *"Ayer"*, etc.).
+  * Botón **"🔗 Compartir enlace"** en `detalle.php` usando Web Share API o portapapeles con notificación `SweetAlert2`.

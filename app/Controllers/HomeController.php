@@ -13,6 +13,7 @@ class HomeController
     {
         $categorias = CategoriaModel::listarActivas();
         $publicaciones = PublicacionModel::listar();
+        $ciudades = PublicacionModel::listarCiudadesActivas();
         $reclamaciones = ReclamacionModel::listarConTitulo();
 
         $totalPubs = count($publicaciones);

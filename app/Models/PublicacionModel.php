@@ -7,7 +7,7 @@ use App\Config\Database;
 
 class PublicacionModel
 {
-    public static function listar(string $texto = '', string $categoriaId = '', string $tipo = ''): array
+    public static function listar(string $texto = '', string $categoriaId = '', string $tipo = '', string $ciudad = ''): array
     {
         $pdo = Database::pdo();
         if ($pdo !== null) {
@@ -26,6 +26,10 @@ class PublicacionModel
                 $sql .= ' AND p.tipo = :tipo';
                 $params[':tipo'] = $tipo;
             }
+            if ($ciudad !== '') {
+                $sql .= ' AND LOWER(TRIM(COALESCE(p.ciudad, \'\'))) = LOWER(TRIM(:ciudad))';
+                $params[':ciudad'] = $ciudad;
+            }
             if ($texto !== '') {
                 $sql .= ' AND (p.titulo ILIKE :q OR p.descripcion ILIKE :q OR COALESCE(p.ciudad, \'\') ILIKE :q OR COALESCE(p.barrio, \'\') ILIKE :q OR COALESCE(p.ubicacion, \'\') ILIKE :q)';
                 $params[':q'] = '%' . $texto . '%';
@@ -38,7 +42,7 @@ class PublicacionModel
         }
 
         $publicaciones = Database::read('publicaciones.json');
-        return array_values(array_filter($publicaciones, function (array $p) use ($texto, $categoriaId, $tipo): bool {
+        return array_values(array_filter($publicaciones, function (array $p) use ($texto, $categoriaId, $tipo, $ciudad): bool {
             if (($p['estado'] ?? 'activa') !== 'activa') {
                 return false;
             }
@@ -46,6 +50,9 @@ class PublicacionModel
                 return false;
             }
             if ($tipo !== '' && ($p['tipo'] ?? '') !== $tipo) {
+                return false;
+            }
+            if ($ciudad !== '' && strtolower(trim((string)($p['ciudad'] ?? ''))) !== strtolower(trim($ciudad))) {
                 return false;
             }
             if ($texto !== '') {
@@ -118,6 +125,21 @@ class PublicacionModel
         Database::write('publicaciones.json', $publicaciones);
 
         return $nueva;
+    }
+
+    public static function listarCiudadesActivas(): array
+    {
+        $pdo = Database::pdo();
+        if ($pdo !== null) {
+            $stmt = $pdo->query(
+                "SELECT DISTINCT TRIM(ciudad) AS ciudad
+                 FROM publicaciones
+                 WHERE estado = 'activa' AND ciudad IS NOT NULL AND TRIM(ciudad) <> ''
+                 ORDER BY ciudad ASC"
+            );
+            return $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        }
+        return [];
     }
 
     public static function obtenerPorId(string $id): ?array
