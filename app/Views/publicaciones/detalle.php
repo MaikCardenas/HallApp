@@ -83,8 +83,15 @@ $prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
             </div>
           <?php elseif ($esDuenio): ?>
             <h3 style="margin:0 0 8px;">Tu publicación</h3>
-            <p class="meta" style="margin:0 0 16px;">Esta publicación fue registrada desde tu cuenta. Cuando alguien encuentre o reclame este objeto, su mensaje aparecerá en tu bandeja privada.</p>
-            <a class="btn btn-primary" href="?page=perfil#bandeja" style="width:100%;justify-content:center;">Ir a mi Bandeja</a>
+            <p class="meta" style="margin:0 0 16px;">Esta publicación fue registrada desde tu cuenta. Puedes editarla, cerrarla si ya se resolvió o revisar tus mensajes.</p>
+            <div class="nav-actions" style="flex-direction:column;align-items:stretch;">
+              <a class="btn btn-primary" href="?page=perfil#bandeja" style="justify-content:center;">Ir a mi Bandeja</a>
+              <a class="btn" href="?page=editar&id=<?= urlencode($publicacion['id']) ?>" style="justify-content:center;">✏️ Editar publicación</a>
+              <?php if (($publicacion['estado'] ?? '') === 'activa'): ?>
+                <button type="button" class="btn" onclick="cerrarPublicacion('<?= htmlspecialchars($publicacion['id']) ?>')" style="justify-content:center;">✓ Marcar como resuelta / cerrar</button>
+              <?php endif; ?>
+              <button type="button" class="btn btn-danger-soft" onclick="eliminarPublicacion('<?= htmlspecialchars($publicacion['id']) ?>')" style="justify-content:center;">🗑️ Eliminar publicación</button>
+            </div>
           <?php elseif (($publicacion['estado'] ?? '') === 'reclamada'): ?>
             <h3 style="margin:0 0 8px;">Objeto reclamado</h3>
             <div class="alert alert-ok">Este objeto ya fue marcado como reclamado y entregado.</div>
@@ -146,6 +153,38 @@ $prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
       e.target.reset();
       document.getElementById('rec-alert').innerHTML = '<div class="alert alert-ok">Reclamación enviada. Quedó en estado pendiente de revisión.</div>';
       await notifyOk('¡Reclamación enviada!', 'El responsable de revisión evaluará tu solicitud.');
+    }
+
+    async function cerrarPublicacion(id) {
+      const ok = window.Swal
+        ? (await Swal.fire({ title: '¿Marcar como resuelta?', text: 'Dejará de aparecer en Explorar.', icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, cerrar', cancelButtonText: 'Cancelar', confirmButtonColor: '#4338ca' })).isConfirmed
+        : confirm('¿Marcar esta publicación como resuelta?');
+      if (!ok) return;
+      const res = await fetch('/?action=cerrar_publicacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, estado: 'cerrada' })
+      });
+      const data = await res.json();
+      if (!data.ok) { await notifyErr('Error', data.error || 'No se pudo cerrar.'); return; }
+      await notifyOk('Publicación cerrada', 'Ya salió del catálogo de Explorar.');
+      window.location.reload();
+    }
+
+    async function eliminarPublicacion(id) {
+      const ok = window.Swal
+        ? (await Swal.fire({ title: '¿Eliminar publicación?', text: 'Esta acción no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar', confirmButtonColor: '#b91c1c' })).isConfirmed
+        : confirm('¿Eliminar esta publicación permanentemente?');
+      if (!ok) return;
+      const res = await fetch('/?action=eliminar_publicacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+      const data = await res.json();
+      if (!data.ok) { await notifyErr('Error', data.error || 'No se pudo eliminar.'); return; }
+      await notifyOk('Eliminada', 'La publicación fue eliminada.');
+      window.location.href = '?page=perfil';
     }
   </script>
 
