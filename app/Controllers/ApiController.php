@@ -121,6 +121,73 @@ class ApiController
             $this->json(['ok' => true, 'publicacion' => $nueva], 201);
         }
 
+        if ($method === 'POST' && $action === 'editar_publicacion') {
+            if (empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+                $this->json(['ok' => false, 'error' => 'La imagen supera el límite máximo permitido por el servidor.'], 413);
+            }
+            $user = Auth::user();
+            if ($user === null) {
+                $this->json(['ok' => false, 'error' => 'Debes iniciar sesión.'], 401);
+            }
+            $id = trim((string)($_POST['id'] ?? ''));
+            $titulo = trim((string)($_POST['titulo'] ?? ''));
+            $descripcion = trim((string)($_POST['descripcion'] ?? ''));
+            $tipo = ($_POST['tipo'] ?? 'perdido') === 'encontrado' ? 'encontrado' : 'perdido';
+            $categoriaId = trim((string)($_POST['categoriaId'] ?? 'otros'));
+            $ciudad = trim((string)($_POST['ciudad'] ?? ''));
+            $barrio = trim((string)($_POST['barrio'] ?? ''));
+            $ubicacion = trim((string)($_POST['ubicacion'] ?? ''));
+
+            if ($id === '' || strlen($titulo) < 3 || strlen($titulo) > 120) {
+                $this->json(['ok' => false, 'error' => 'El título debe tener entre 3 y 120 caracteres.'], 400);
+            }
+            if (strlen($descripcion) < 10 || strlen($descripcion) > 1500) {
+                $this->json(['ok' => false, 'error' => 'La descripción debe tener entre 10 y 1500 caracteres.'], 400);
+            }
+
+            $imgInfo = $this->procesarImagen();
+            $ok = PublicacionModel::actualizar(
+                $id,
+                $user['id'],
+                compact('titulo', 'descripcion', 'tipo', 'categoriaId', 'ciudad', 'barrio', 'ubicacion'),
+                $imgInfo
+            );
+            if (!$ok) {
+                $this->json(['ok' => false, 'error' => 'No tienes permiso para editar esta publicación.'], 403);
+            }
+            $this->json(['ok' => true, 'id' => $id]);
+        }
+
+        if ($method === 'POST' && $action === 'cerrar_publicacion') {
+            $user = Auth::user();
+            if ($user === null) {
+                $this->json(['ok' => false, 'error' => 'Debes iniciar sesión.'], 401);
+            }
+            $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
+            $id = trim((string)($input['id'] ?? ''));
+            $estado = trim((string)($input['estado'] ?? 'cerrada'));
+            if (!in_array($estado, ['activa', 'cerrada', 'reclamada'], true)) {
+                $this->json(['ok' => false, 'error' => 'Estado inválido.'], 400);
+            }
+            if (!PublicacionModel::cambiarEstadoPropio($id, $user['id'], $estado)) {
+                $this->json(['ok' => false, 'error' => 'No tienes permiso para modificar esta publicación.'], 403);
+            }
+            $this->json(['ok' => true, 'estado' => $estado]);
+        }
+
+        if ($method === 'POST' && $action === 'eliminar_publicacion') {
+            $user = Auth::user();
+            if ($user === null) {
+                $this->json(['ok' => false, 'error' => 'Debes iniciar sesión.'], 401);
+            }
+            $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
+            $id = trim((string)($input['id'] ?? ''));
+            if (!PublicacionModel::eliminarPropio($id, $user['id'])) {
+                $this->json(['ok' => false, 'error' => 'No tienes permiso para eliminar esta publicación.'], 403);
+            }
+            $this->json(['ok' => true]);
+        }
+
         if ($method === 'POST' && $action === 'crear_reclamacion') {
             $user = Auth::user();
             if ($user === null) {

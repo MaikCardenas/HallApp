@@ -176,7 +176,7 @@ $totalRecibidas = count($reclamacionesRecibidas);
         <?php else: ?>
           <div class="claims-list">
             <?php foreach ($misPublicaciones as $p): ?>
-              <a class="profile-item-card" href="?page=detalle&id=<?= urlencode($p['id']) ?>">
+              <div class="profile-item-card">
                 <?php if (!empty($p['imagenUrl'])): ?>
                   <img class="profile-thumb" src="<?= htmlspecialchars($p['imagenUrl']) ?>" alt="<?= htmlspecialchars($p['titulo']) ?>" />
                 <?php else: ?>
@@ -194,8 +194,11 @@ $totalRecibidas = count($reclamacionesRecibidas);
                     <?= htmlspecialchars(substr((string)($p['fechaCreacion'] ?? ''), 0, 10)) ?>
                   </span>
                 </div>
-                <span class="card-cta" style="padding:0;">Ver →</span>
-              </a>
+                <div class="nav-actions" style="flex-shrink:0;">
+                  <a class="btn" href="?page=editar&id=<?= urlencode($p['id']) ?>" title="Editar">✏️</a>
+                  <a class="btn" href="?page=detalle&id=<?= urlencode($p['id']) ?>">Ver →</a>
+                </div>
+              </div>
             <?php endforeach; ?>
           </div>
         <?php endif; ?>

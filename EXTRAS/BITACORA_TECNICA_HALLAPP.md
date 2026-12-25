@@ -115,3 +115,8 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
   * Visibilidad del perfil público del publicador (avatar de iniciales + nombre en tarjetas de Explorar y en `?page=detalle`, protegiendo correo/teléfono por `RNF-03`).
   * Autenticación obligatoria para reclamar o escribir al publicador (`detalle.php` muestra acceso a login/registro a visitantes y `ApiController::crear_reclamacion` exige sesión `HTTP 401`).
   * Auto-guardado de borrador en `localStorage` en formularios de publicación (`crear.php`) y reclamación (`detalle.php`) para evitar pérdida de datos al recargar la página, más botón *Limpiar borrador* y compresión automática de imágenes hasta `10 MB`.
+
+* **Paso 4 — Gestión completa de publicaciones propias (`25/12/2026`):**
+  * Nueva vista dedicada `?page=editar&id=...` (`app/Views/publicaciones/editar.php`) con edición de título, tipo, categoría, ciudad/barrio/lugar, descripción y reemplazo opcional de imagen (compresión Canvas hasta 10 MB).
+  * Nuevos endpoints en `ApiController` (`editar_publicacion`, `cerrar_publicacion`, `eliminar_publicacion`) protegidos por sesión y propiedad (`usuario_id = :uid` en `PublicacionModel`).
+  * Botones de **Editar**, **Marcar como resuelta / cerrar** y **Eliminar** con confirmación SweetAlert2 en `detalle.php` y acceso directo de edición en `perfil.php`.

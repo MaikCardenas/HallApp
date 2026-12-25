@@ -16,6 +16,18 @@ class PublicacionController
         require __DIR__ . '/../Views/publicaciones/crear.php';
     }
 
+    public function editar(string $id): void
+    {
+        $user = Auth::requireLogin();
+        $publicacion = $id !== '' ? PublicacionModel::obtenerPorId($id) : null;
+        if (!$publicacion || ($publicacion['usuarioId'] ?? '') !== $user['id']) {
+            header('Location: ?page=detalle&id=' . urlencode($id));
+            exit;
+        }
+        $categorias = CategoriaModel::listarActivas();
+        require __DIR__ . '/../Views/publicaciones/editar.php';
+    }
+
     public function detalle(string $id): void
     {
         $publicacion = $id !== '' ? PublicacionModel::obtenerPorId($id) : null;
