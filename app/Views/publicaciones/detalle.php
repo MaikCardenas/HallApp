@@ -40,12 +40,17 @@ $prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
             $pubNombre = (string)($publicacion['publicadorNombre'] ?? 'Usuario HallApp');
             $pubInicial = strtoupper(substr(trim($pubNombre), 0, 1));
           ?>
-          <div class="publisher-row">
-            <span class="nav-avatar"><?= htmlspecialchars($pubInicial) ?></span>
-            <div>
-              <span class="meta" style="display:block;font-size:0.75rem;">Publicado por</span>
-              <strong style="font-size:0.92rem;"><?= htmlspecialchars($pubNombre) ?></strong>
+          <div class="publisher-row" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="nav-avatar"><?= htmlspecialchars($pubInicial) ?></span>
+              <div>
+                <span class="meta" style="display:block;font-size:0.75rem;">Publicado por</span>
+                <strong style="font-size:0.92rem;"><?= htmlspecialchars($pubNombre) ?></strong>
+              </div>
             </div>
+            <button type="button" class="btn" onclick="compartirPublicacion('<?= htmlspecialchars(addslashes($publicacion['titulo'])) ?>')">
+              🔗 Compartir enlace
+            </button>
           </div>
 
           <?php if (!empty($publicacion['imagenUrl'])): ?>
@@ -185,6 +190,22 @@ $prefillContacto = $authUser['correo'] ?? ($authUser['telefono'] ?? '');
       if (!data.ok) { await notifyErr('Error', data.error || 'No se pudo eliminar.'); return; }
       await notifyOk('Eliminada', 'La publicación fue eliminada.');
       window.location.href = '?page=perfil';
+    }
+
+    async function compartirPublicacion(titulo) {
+      const url = window.location.href;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'HallApp: ' + titulo, url });
+          return;
+        } catch {}
+      }
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        await notifyOk('¡Enlace copiado!', 'Ya puedes pegarlo y compartirlo por WhatsApp o redes.');
+      } else {
+        prompt('Copia este enlace para compartir:', url);
+      }
     }
   </script>
 
