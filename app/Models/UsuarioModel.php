@@ -130,7 +130,11 @@ class UsuarioModel
              ORDER BY r.fecha_creacion DESC'
         );
         $stmt->execute([':uid' => $usuarioId]);
-        return $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
+        foreach ($rows as &$r) {
+            $r['mensajes'] = ReclamacionModel::listarMensajes((string)$r['id']);
+        }
+        return $rows;
     }
 
     public static function reclamacionesRecibidas(string $usuarioId): array
@@ -141,6 +145,7 @@ class UsuarioModel
         }
         $stmt = $pdo->prepare(
             'SELECT r.id, r.estado, r.mensaje, r.observacion_revision AS "observacionRevision",
+                    r.solicitante_usuario_id AS "solicitanteUsuarioId",
                     r.solicitante_nombre AS "solicitanteNombre", r.solicitante_contacto AS "solicitanteContacto",
                     r.fecha_creacion AS "fechaCreacion", r.fecha_revision AS "fechaRevision",
                     p.id AS "publicacionId", p.titulo AS "publicacionTitulo", p.tipo AS "publicacionTipo"
@@ -150,7 +155,11 @@ class UsuarioModel
              ORDER BY r.fecha_creacion DESC'
         );
         $stmt->execute([':uid' => $usuarioId]);
-        return $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
+        foreach ($rows as &$r) {
+            $r['mensajes'] = ReclamacionModel::listarMensajes((string)$r['id']);
+        }
+        return $rows;
     }
 
     public static function contarPendientesRecibidas(string $usuarioId): int
