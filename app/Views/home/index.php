@@ -140,6 +140,24 @@ require __DIR__ . '/../layouts/header.php';
       });
     }
 
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function limpiarFiltros() {
+      document.getElementById('f-texto').value = '';
+      document.getElementById('f-ciudad').value = '';
+      document.getElementById('f-categoria').value = '';
+      document.getElementById('f-tipo').value = '';
+      sincronizarChip('');
+      cargarPublicaciones();
+    }
+
     function tiempoRelativo(fechaIso) {
       if (!fechaIso) return '';
       const diffSeg = Math.max(0, Math.floor((Date.now() - new Date(fechaIso).getTime()) / 1000));
@@ -170,32 +188,40 @@ require __DIR__ . '/../layouts/header.php';
 
       const grid = document.getElementById('cards-grid');
       if (pubs.length === 0) {
-        grid.innerHTML = '<div class="panel" style="grid-column:1/-1"><p class="meta">No hay publicaciones que coincidan con tu búsqueda.</p></div>';
+        grid.innerHTML = `
+          <div class="panel" style="grid-column:1/-1;text-align:center;">
+            <p class="meta" style="margin:0 0 12px;">No hay publicaciones activas que coincidan con tu búsqueda.</p>
+            <button type="button" class="btn btn-primary" onclick="limpiarFiltros()">Limpiar filtros</button>
+          </div>`;
         return;
       }
 
-      grid.innerHTML = pubs.map(p => `
+      grid.innerHTML = pubs.map(p => {
+        const ubic = [p.ciudad, p.barrio, p.ubicacion].filter(Boolean).map(esc).join(' · ');
+        const pubNom = esc(p.publicadorNombre || 'Usuario HallApp');
+        const pubIni = esc((p.publicadorNombre || 'U').trim().charAt(0).toUpperCase());
+        return `
         <a class="card card-link" href="?page=detalle&id=${encodeURIComponent(p.id)}">
           ${p.imagenUrl
-            ? `<img class="card-img" src="${p.imagenUrl}" alt="${p.titulo}" />`
+            ? `<img class="card-img" src="${esc(p.imagenUrl)}" alt="${esc(p.titulo)}" />`
             : `<div class="card-placeholder">Sin imagen adjunta</div>`}
           <div class="card-body">
             <div class="badges-row">
-              <span class="pill pill-${p.tipo}">${p.tipo}</span>
+              <span class="pill pill-${esc(p.tipo)}">${esc(p.tipo)}</span>
               ${p.estado === 'reclamada' ? '<span class="pill pill-reclamada">Reclamada</span>' : ''}
               <span class="meta" style="margin-left:auto;font-size:0.75rem;">${tiempoRelativo(p.fechaCreacion)}</span>
             </div>
-            <strong>${p.titulo}</strong>
-            <span class="meta">${nombreCategoria(p.categoriaId)}</span>
-            ${(p.ciudad || p.barrio || p.ubicacion) ? `<span class="meta">📍 ${[p.ciudad, p.barrio, p.ubicacion].filter(Boolean).join(' · ')}</span>` : ''}
+            <strong>${esc(p.titulo)}</strong>
+            <span class="meta">${esc(nombreCategoria(p.categoriaId))}</span>
+            ${ubic ? `<span class="meta">📍 ${ubic}</span>` : ''}
             <div class="card-publisher">
-              <span class="mini-avatar">${(p.publicadorNombre || 'U').trim().charAt(0).toUpperCase()}</span>
-              <span class="meta">Por ${p.publicadorNombre || 'Usuario HallApp'}</span>
+              <span class="mini-avatar">${pubIni}</span>
+              <span class="meta">Por ${pubNom}</span>
             </div>
             <span class="card-cta">Ver detalle y reclamar →</span>
           </div>
-        </a>
-      `).join('');
+        </a>`;
+      }).join('');
     }
 
     cargarPublicaciones();

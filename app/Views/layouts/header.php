@@ -58,6 +58,14 @@ $notifPendientes = $authUser ? \App\Models\UsuarioModel::contarPendientesRecibid
           <a class="btn" href="?page=login">Iniciar sesión</a>
           <a class="btn btn-primary btn-cta-glow" href="?page=registro">Registrarse</a>
         <?php endif; ?>
+        <button type="button" class="btn mobile-menu-btn" aria-label="Abrir menú" onclick="document.getElementById('mobile-nav').classList.toggle('open')">☰</button>
       </div>
     </div>
+    <nav id="mobile-nav" class="mobile-nav">
+      <a href="?page=inicio#catalogo">Explorar</a>
+      <?php if ($authUser): ?>
+        <a href="?page=perfil#bandeja">Bandeja<?= $notifPendientes > 0 ? " ({$notifPendientes})" : '' ?></a>
+      <?php endif; ?>
+      <a href="?page=como-funciona">Cómo funciona</a>
+    </nav>
   </header>
