@@ -7,7 +7,7 @@
 ![PHP](https://img.shields.io/badge/PHP-8.3%20MVC-777BB4?style=for-the-badge&logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon%20Serverless-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Gemini AI](https://img.shields.io/badge/Google%20Gemini-3.5%20Flash%20Lite-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
-![Version](https://img.shields.io/badge/Versi%C3%B3n-v1.1.0-4338ca?style=for-the-badge)
+![Version](https://img.shields.io/badge/Versi%C3%B3n-v2.0.0-4338ca?style=for-the-badge)
 
 </div>
 
@@ -17,11 +17,11 @@
 
 | Módulo | Funcionalidades clave |
 | :--- | :--- |
-| **🔎 Explorar (Catálogo)** | Listado exclusivo de objetos activos (`estado = 'activa'`), buscador en tiempo real por texto/ciudad/barrio, chips de categorías y filtro por tipo (`perdido` / `encontrado`). |
-| **📢 Publicaciones e Imágenes** | Registro autenticado con **Ciudad (Colombia)**, **Barrio / Sector**, **Lugar específico**, compresión automática de imágenes hasta **10 MB** en el navegador y auto-guardado de borrador en `localStorage`. |
+| **🔎 Explorar (Catálogo)** | Listado exclusivo de objetos activos (`estado = 'activa'`), buscador en tiempo real por texto/ciudad/barrio, **selector dinámico de ciudad**, chips de categorías, tiempo relativo, botón **Limpiar filtros** y protección anti-XSS. |
+| **📢 Publicaciones e Imágenes** | Registro autenticado con **Ciudad (Colombia)**, **Barrio / Sector**, **Lugar específico**, compresión automática de imágenes hasta **10 MB**, auto-guardado de borrador y **edición, cierre o eliminación** de publicaciones propias (`editar.php`) + botón **Compartir enlace**. |
 | **🤖 Asistencia Inteligente (IA)** | **Google Gemini (`gemini-3.5-flash-lite`)** multimodal (analiza texto + foto adjunta) para sugerir descripción y categoría, con respaldo automático local (`fallback`) y auditoría en `sugerencias_ia`. |
-| **💬 Bandeja Privada y Reclamaciones** | Login obligatorio para reclamar, bloqueo de auto-reclamación (UI, API y trigger SQL), bandeja privada tipo chat en **Mi Perfil** con contador de notificaciones y aprobación/rechazo de entregas. |
-| **👤 Perfil y Seguridad** | Registro con validación lógica y formato *Title Case* (`Nombre Apellido`), contraseñas con `password_hash`, avatar de iniciales, 4 métricas personales y edición de datos. |
+| **💬 Bandeja Privada (Chat)** | Login obligatorio para reclamar, bloqueo de auto-reclamación (UI, API y trigger SQL), **hilo de chat bidireccional multi-mensaje** (`mensajes_reclamacion`) en **Mi Perfil**, badge de notificaciones y confirmación `SweetAlert2` al aprobar/rechazar. |
+| **👤 Perfil y Seguridad** | Registro con validación lógica y formato *Title Case* (`Nombre Apellido`), contraseñas con `password_hash`, **cambio seguro de contraseña**, avatar de iniciales, 4 métricas, edición de datos y menú móvil responsive (`☰`). |
 
 ---
 
@@ -66,7 +66,7 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
 │       ├── home/                     # index.php (Hero + Catálogo Explorar)
 │       ├── info/                     # como_funciona.php
 │       ├── layouts/                  # header.php y footer.php
-│       ├── publicaciones/            # crear.php y detalle.php
+│       ├── publicaciones/            # crear.php, editar.php y detalle.php
 │       └── reclamaciones/            # index.php
 ├── config/
 │   └── database.example.php          # Plantilla de conexión PostgreSQL (estilo PDO)
@@ -93,7 +93,7 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
 ## 🐘 Base de Datos (PostgreSQL / Neon)
 
 El esquema en `database/hallapp_neon_postgres.sql` incluye:
-* **7 Tablas:** `roles`, `usuarios`, `categorias`, `publicaciones`, `imagenes_publicacion`, `reclamaciones`, `sugerencias_ia`.
+* **8 Tablas:** `roles`, `usuarios`, `categorias`, `publicaciones`, `imagenes_publicacion`, `reclamaciones`, `mensajes_reclamacion`, `sugerencias_ia`.
 * **Restricciones y Reglas:** `chk_usuarios_nombre_logico` (formato *Title Case* real), `tamano_bytes <= 10485760` (10 MB) y validación de tipos MIME.
 * **Triggers:** `trg_reclamacion_aprobada` (cambia la publicación a `reclamada`), `trg_evitar_autoreclamacion` (impide reclamar publicaciones propias) y actualización automática de `fecha_actualizacion`.
 * **2 Vistas para pgAdmin:** `vw_publicaciones_detalle` y `vw_reclamaciones_gestion`.
@@ -135,7 +135,7 @@ El esquema en `database/hallapp_neon_postgres.sql` incluye:
 
 * **`qa`:** Rama de trabajo diario y pruebas iniciales.
 * **`develop`:** Rama protegida; recibe cambios desde `qa` mediante Pull Request para validación integral.
-* **`main`:** Rama protegida de producción; recibe únicamente versiones probadas desde `develop` mediante Pull Request y Releases (`v1.0.0`, `v1.1.0`).
+* **`main`:** Rama protegida de producción; recibe únicamente versiones probadas desde `develop` mediante Pull Request y Releases (`v1.0.0`, `v1.1.0`, `v2.0.0`).
 
 ---
 
