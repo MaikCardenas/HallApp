@@ -1,7 +1,7 @@
 # Bitácora Técnica y Cambios de Arquitectura — HallApp
 
-**Fecha de actualización:** 25/12/2026  
-**Versión actual:** `v1.1.0` (Sprint 3 completo)  
+**Fecha de actualización:** 26/12/2026  
+**Versión actual:** `v2.0.0` (Sprint 3 completo)  
 **Proyecto:** HallApp – Aplicación web de objetos perdidos y encontrados (SENA · ADSO)
 
 ---
@@ -131,3 +131,9 @@ PROYECTO_OBJETOS_PERDIDOS_Y_ENCONTRADOS/
 * **Paso 7 — Cambio de contraseña en Perfil (`25/12/2026`):**
   * Nuevo método `UsuarioModel::cambiarPassword()` verificando contraseña actual con `password_verify()` y actualizando `password_hash()` en PostgreSQL.
   * Panel desplegable **"🔒 Contraseña"** en `perfil.php` y manejo seguro en `AuthController::perfil()`.
+* **Paso 8 — Cierre Sprint 3: Responsive móvil, Limpiar filtros y Anti-XSS (`26/12/2026`):**
+  * Menú hamburguesa móvil (`☰`) en `header.php` y `styles.css` (`<= 900px`) + scroll suave.
+  * Botón **"Limpiar filtros"** cuando no hay resultados en **Explorar** (`home/index.php`).
+  * Función `esc()` para escapar HTML en tarjetas renderizadas dinámicamente (`RNF-02 Seguridad`).
+  * Actualización completa de `README.md` a **`v2.0.0`** (incluyendo las 8 tablas con `mensajes_reclamacion` y `editar.php`).
+  * Ajuste completo *responsive* móvil (`<= 640px` en `styles.css`): eliminación de desbordamiento horizontal, `flex-wrap` en `.nav-actions` de formularios (evitando recorte de botones como *Cancelar*), mayor espaciado entre secciones/campos, ajuste de navbar (`30px` logo + botones compactos), tarjetas de perfil apilables e inputs de archivo/chat adaptables.
